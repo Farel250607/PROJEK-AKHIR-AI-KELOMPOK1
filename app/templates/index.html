@@ -9,13 +9,11 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='white' font-size='16' font-family='sans-serif' font-weight='bold'%3EAI%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}" />
 </head>
-<body>
+<body data-has-result="{{ '1' if (result or errors) else '0' }}">
   <!-- Backdrop gelap untuk menutup laci sidebar di HP & Tablet -->
   <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
 
-  <!-- =======================================================================
-       SIDEBAR NAVIGASI KIRI (Persistent di Desktop, Slide-Out Drawer di HP/Tab)
-       ======================================================================= -->
+  <!-- SIDEBAR NAVIGASI KIRI (Persistent di Desktop, Slide-Out Drawer di HP/Tab) -->
   <aside class="sidebar" id="appSidebar">
     <div>
       <div class="brand-lockup">
@@ -30,7 +28,6 @@
           <h2>LibraryAI</h2>
           <span>KELOMPOK 1 · {{ model_info.version }}</span>
         </div>
-        <!-- Tombol tutup drawer khusus layar HP & Tablet -->
         <button type="button" class="sidebar-close-btn" onclick="closeSidebar()" aria-label="Tutup Menu">✕</button>
       </div>
 
@@ -60,7 +57,6 @@
       </a>
     </div>
 
-    <!-- Kotak status kesehatan model AI di bagian bawah sidebar -->
     <div class="sidebar-model-box">
       <div class="led-row">
         <span class="led-dot"></span>
@@ -74,11 +70,8 @@
     </div>
   </aside>
 
-  <!-- =======================================================================
-       AREA KONTEN UTAMA
-       ======================================================================= -->
+  <!-- AREA KONTEN UTAMA -->
   <div class="workspace">
-    <!-- Topbar sticky dengan tombol hamburger (HP/Tab), status LED, preset, dan tema -->
     <header class="topbar">
       <div class="topbar-left">
         <button type="button" class="menu-toggle-btn" onclick="openSidebar()" aria-label="Buka Menu">
@@ -114,17 +107,17 @@
               <span class="hero-stat-label">Total Log Prediksi</span>
             </div>
             <div class="hero-stat-pill">
-              <span class="hero-stat-val" style="color: #fda4af;">{{ db_stats.total_berisiko }}</span>
+              <span class="hero-stat-val txt-late">{{ db_stats.total_berisiko }}</span>
               <span class="hero-stat-label">Terdeteksi Berisiko</span>
             </div>
             <div class="hero-stat-pill">
-              <span class="hero-stat-val" style="color: #22d3ee;">{{ db_stats.total_terkirim }}</span>
+              <span class="hero-stat-val text-cyan">{{ db_stats.total_terkirim }}</span>
               <span class="hero-stat-label">Pengingat Terkirim</span>
             </div>
           </div>
         </div>
         <div class="hero-ethics-note">
-          <strong>⚠️ Prinsip Etika &amp; Privasi (Modul 9):</strong><br/>
+          <strong>⚠️ Prinsip Etika &amp; Privasi (Modul 9):</strong><br />
           Skor risiko <strong>hanya untuk pengingat lebih awal</strong> — dilarang keras digunakan untuk denda otomatis,
           pemblokiran hak pinjam, atau sanksi kedisiplinan. Seluruh <code>id_anggota</code> otomatis dipseudonimkan dengan salt rahasia sebelum dicatat ke SQLite.
         </div>
@@ -140,7 +133,7 @@
           <div class="kpi-value">{{ "%.1f"|format((model_info.test_metrics.get('recall', 0.76)) * 100) }}%</div>
           <div class="kpi-sub">57 dari 75 transaksi telat tertangkap (t*={{ model_info.threshold }})</div>
           <svg width="100%" height="24" viewBox="0 0 200 24" style="margin-top:8px;">
-            <polyline fill="none" stroke="#10b981" stroke-width="2.2" points="0,20 35,18 70,14 105,15 140,8 175,6 200,3"/>
+            <polyline fill="none" stroke="#10b981" stroke-width="2.2" points="0,20 35,18 70,14 105,15 140,8 175,6 200,3" />
           </svg>
         </div>
 
@@ -152,7 +145,7 @@
           <div class="kpi-value">{{ "%.4f"|format(model_info.test_metrics.get('f1', 0.5534)) }}</div>
           <div class="kpi-sub">Naik dari 0.521 (LogReg awal) &amp; 0.000 (Baseline)</div>
           <svg width="100%" height="24" viewBox="0 0 200 24" style="margin-top:8px;">
-            <polyline fill="none" stroke="#22d3ee" stroke-width="2.2" points="0,22 40,17 80,14 120,11 160,8 200,5"/>
+            <polyline fill="none" stroke="#22d3ee" stroke-width="2.2" points="0,22 40,17 80,14 120,11 160,8 200,5" />
           </svg>
         </div>
 
@@ -164,7 +157,7 @@
           <div class="kpi-value">{{ "%.4f"|format(model_info.test_metrics.get('roc_auc', 0.7274)) }}</div>
           <div class="kpi-sub">Evaluasi 1 kali pada 240 data uji terisolasi</div>
           <svg width="100%" height="24" viewBox="0 0 200 24" style="margin-top:8px;">
-            <polyline fill="none" stroke="#8b5cf6" stroke-width="2.2" points="0,19 40,16 85,13 130,10 165,6 200,4"/>
+            <polyline fill="none" stroke="#8b5cf6" stroke-width="2.2" points="0,19 40,16 85,13 130,10 165,6 200,4" />
           </svg>
         </div>
 
@@ -176,26 +169,24 @@
           <div class="kpi-value">6 / 6</div>
           <div class="kpi-sub">Validasi HTTP 400, kategori baru &amp; log SQLite</div>
           <svg width="100%" height="24" viewBox="0 0 200 24" style="margin-top:8px;">
-            <rect x="6" y="10" width="22" height="12" rx="3" fill="#10b981"/>
-            <rect x="38" y="8" width="22" height="14" rx="3" fill="#10b981"/>
-            <rect x="70" y="6" width="22" height="16" rx="3" fill="#10b981"/>
-            <rect x="102" y="4" width="22" height="18" rx="3" fill="#10b981"/>
-            <rect x="134" y="4" width="22" height="18" rx="3" fill="#10b981"/>
-            <rect x="166" y="2" width="22" height="20" rx="3" fill="#22d3ee"/>
+            <rect x="6" y="10" width="22" height="12" rx="3" fill="#10b981" />
+            <rect x="38" y="8" width="22" height="14" rx="3" fill="#10b981" />
+            <rect x="70" y="6" width="22" height="16" rx="3" fill="#10b981" />
+            <rect x="102" y="4" width="22" height="18" rx="3" fill="#10b981" />
+            <rect x="134" y="4" width="22" height="18" rx="3" fill="#10b981" />
+            <rect x="166" y="2" width="22" height="20" rx="3" fill="#22d3ee" />
           </svg>
         </div>
       </section>
 
       <!-- 3. BENTO UTAMA: FORM INPUT & HASIL GAUGE PREDIKSI -->
       <section class="bento-main" id="prediksi-engine">
-        <!-- Kartu Kiri: Form Transaksi Peminjaman -->
         <div class="card">
           <div class="card-header">
             <h2>1. Form Transaksi Peminjaman (POST /predict)</h2>
             <span class="card-badge">Input Tervalidasi</span>
           </div>
 
-          <!-- Tampilkan pesan error jika validasi server mengembalikan HTTP 400 -->
           {% if errors %}
           <div class="alert-error">
             <strong>Input Ditolak (HTTP 400):</strong>
@@ -223,25 +214,23 @@
 
               <div class="form-group full">
                 <label for="akhir_semester">Periode Akademik</label>
-                <select class="well-input" id="akhir_semester" name="akhir_semester">
-                  <option value="0" {% if form_data.get('akhir_semester', '0') in ['0', 0] %}selected{% endif %}>Masa Kuliah Normal (0)</option>
-                  <option value="1" {% if form_data.get('akhir_semester') in ['1', 1] %}selected{% endif %}>Menjelang Akhir Semester / UAS (1)</option>
+                <select class="well-input" id="akhir_semester" name="akhir_semester" data-selected="{{ '1' if form_data.get('akhir_semester') in ['1', 1] else '0' }}">
+                  <option value="0">Masa Kuliah Normal (0)</option>
+                  <option value="1">Menjelang Akhir Semester / UAS (1)</option>
                 </select>
               </div>
 
-              <!-- Pill pilihan Jenis Anggota yang otomatis menyinkronkan batas_hari -->
               <div class="form-group full">
                 <label>Jenis Anggota <span>Memengaruhi batas pinjam &amp; audit fairness</span></label>
                 <input type="hidden" id="jenis_anggota" name="jenis_anggota" value="{{ form_data.get('jenis_anggota', 'mahasiswa') }}" />
                 <div class="segmented-group" id="segJenis">
                   {% set cur_jenis = form_data.get('jenis_anggota', 'mahasiswa') %}
-                  <button type="button" class="seg-btn {% if cur_jenis == 'mahasiswa' %}active{% endif %}" onclick="selectJenis('mahasiswa', this)">🎓 Mahasiswa (7 hr)</button>
-                  <button type="button" class="seg-btn {% if cur_jenis == 'dosen' %}active{% endif %}" onclick="selectJenis('dosen', this)">👨‍🏫 Dosen (14 hr)</button>
-                  <button type="button" class="seg-btn {% if cur_jenis == 'staf' %}active{% endif %}" onclick="selectJenis('staf', this)">🏛️ Staf (14 hr)</button>
+                  <button type="button" class="seg-btn {{ 'active' if cur_jenis == 'mahasiswa' else '' }}" onclick="selectJenis('mahasiswa', this)">🎓 Mahasiswa (7 hr)</button>
+                  <button type="button" class="seg-btn {{ 'active' if cur_jenis == 'dosen' else '' }}" onclick="selectJenis('dosen', this)">👨‍🏫 Dosen (14 hr)</button>
+                  <button type="button" class="seg-btn {{ 'active' if cur_jenis == 'staf' else '' }}" onclick="selectJenis('staf', this)">🏛️ Staf (14 hr)</button>
                 </div>
               </div>
 
-              <!-- Pill pilihan Kategori Buku + Input bebas agar mendukung kategori baru (mis. "majalah") -->
               <div class="form-group full">
                 <label for="kategori_buku">Kategori Buku <span>Klik pill atau ketik kategori baru</span></label>
                 <div class="segmented-group" style="margin-bottom:8px;" id="segKat">
@@ -309,26 +298,25 @@
             {% set dash_offset = arc_len * (1 - result.probabilitas) %}
 
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-              <span class="status-pill {% if is_late %}pill-late{% else %}pill-safe{% endif %}">
-                <span class="led-dot" style="background: {% if is_late %}#f43f5e{% else %}#10b981{% endif %}; box-shadow:none;"></span>
+              <span class="status-pill {{ 'pill-late' if is_late else 'pill-safe' }}">
+                <span class="led-dot no-shadow {{ 'bg-late' if is_late else 'bg-safe' }}"></span>
                 {{ result.label }}
               </span>
               <span class="card-badge">Log #{{ result.log_id }} · {{ result.nama_anggota }} (<code>{{ result.id_anggota_pseudonim }}</code>)</span>
             </div>
 
-            <!-- Gauge SVG 270 derajat yang bergerak sesuai probabilitas -->
             <div class="gauge-wrap">
               <svg class="gauge-svg" viewBox="0 0 200 135">
-                <path class="gauge-track" d="M 28 115 A 78 78 0 1 1 172 115" stroke-dasharray="408.4"/>
-                <path class="gauge-arc" id="riskArc"
+                <path class="gauge-track" d="M 28 115 A 78 78 0 1 1 172 115" stroke-dasharray="408.4" />
+                <path class="gauge-arc {{ 'arc-late' if is_late else 'arc-safe' }}" id="riskArc"
                       d="M 28 115 A 78 78 0 1 1 172 115"
-                      stroke="{% if is_late %}#f43f5e{% else %}#10b981{% endif %}"
                       stroke-dasharray="408.4"
-                      stroke-dashoffset="{{ dash_offset|round(1) }}" />
+                      stroke-dashoffset="408.4"
+                      data-offset="{{ dash_offset|round(1) }}" />
                 <text x="100" y="84" text-anchor="middle" fill="currentColor" font-family="var(--font-mono)" font-size="28" font-weight="800">{{ prob_pct }}%</text>
                 <text x="100" y="106" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-weight="600">PROBABILITAS TERLAMBAT</text>
               </svg>
-              <div style="font-size:0.84rem; color:var(--text-secondary); text-align:center;">
+              <div class="text-sec" style="font-size:0.84rem; text-align:center;">
                 {{ result.rekomendasi_petugas }}
               </div>
               {% if result.catatan_input != 'Normal' %}
@@ -336,21 +324,20 @@
               {% endif %}
             </div>
 
-            <!-- Rincian kontribusi fitur pada transaksi ini -->
             {% if result.faktor_kontribusi %}
             <div style="margin-top:6px; padding-top:12px; border-top:1px solid var(--border-subtle);">
-              <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-secondary); margin-bottom:8px;">
+              <div class="text-sec" style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">
                 Faktor Pendorong Prediksi Transaksi Ini
               </div>
               <div class="contrib-list">
                 {% for f in result.faktor_kontribusi %}
                 {% set pct_w = [[(f.impact|abs * 85)|round(0), 10]|max, 100]|min %}
                 <div class="contrib-row">
-                  <span style="color:var(--text-primary); overflow:hidden; text-overflow:ellipsis;">{{ f.feature }}</span>
+                  <span class="text-pri" style="overflow:hidden; text-overflow:ellipsis;">{{ f.feature }}</span>
                   <div class="contrib-bar-bg">
-                    <div class="contrib-bar-fill" style="width: {{ pct_w }}%; background: {% if f.impact > 0 %}#f43f5e{% else %}#10b981{% endif %};"></div>
+                    <div class="contrib-bar-fill {{ 'bg-late' if f.impact > 0 else 'bg-safe' }}" data-width="{{ pct_w }}"></div>
                   </div>
-                  <span style="font-family:var(--font-mono); text-align:right; color:{% if f.impact > 0 %}#fb7185{% else %}#34d399{% endif %};">
+                  <span class="mono {{ 'txt-late' if f.impact > 0 else 'txt-safe' }}" style="text-align:right;">
                     {{ "%+.2f"|format(f.impact) }}
                   </span>
                 </div>
@@ -359,9 +346,8 @@
             </div>
             {% endif %}
 
-            <!-- Tombol kirim pengingat aktif hanya saat transaksi diprediksi terlambat -->
             {% if result.tombol_pengingat_aktif %}
-              <button type="button" class="btn-remind-glow" id="btnRemind" onclick="kirimPengingat({{ result.log_id }}, this)">
+              <button type="button" class="btn-remind-glow" id="btnRemind" data-log-id="{{ result.log_id }}" onclick="kirimPengingatBtn(this)">
                 📩 Kirim Pengingat Lebih Awal
               </button>
               <div id="remindStatus" style="margin-top:8px; font-size:0.84rem; font-weight:600; text-align:center;"></div>
@@ -373,11 +359,11 @@
           {% else %}
             <div class="gauge-wrap" style="padding: 28px 0;">
               <svg class="gauge-svg" viewBox="0 0 200 135">
-                <path class="gauge-track" d="M 28 115 A 78 78 0 1 1 172 115"/>
+                <path class="gauge-track" d="M 28 115 A 78 78 0 1 1 172 115" />
                 <text x="100" y="84" text-anchor="middle" fill="#64748b" font-family="var(--font-mono)" font-size="24" font-weight="800">--.-%</text>
                 <text x="100" y="106" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="600">MENUNGGU INPUT TRANSAKSI</text>
               </svg>
-              <p style="color:var(--text-secondary); font-size:0.86rem; text-align:center; max-width:320px; margin:8px 0 0;">
+              <p class="text-sec" style="font-size:0.86rem; text-align:center; max-width:320px; margin:8px 0 0;">
                 Isi detail transaksi di sebelah kiri atau pilih salah satu <strong>Preset Demo</strong> di bilah atas untuk melihat skor risiko secara real-time.
               </p>
             </div>
@@ -397,30 +383,30 @@
           {% set opt_test = eval_summary.get('test_metrics', {}).get('threshold_optimal', {}) %}
           <div class="bar-row">
             <span>Baseline (CV)</span>
-            <div class="bar-track"><div class="bar-fill" style="width: 2%; background:#64748b;"></div></div>
-            <span style="font-family:var(--font-mono);">0.000</span>
+            <div class="bar-track"><div class="bar-fill bar-fill-muted" data-width="2"></div></div>
+            <span class="mono">0.000</span>
           </div>
           <div class="bar-row">
             <span>MLP (CV)</span>
-            <div class="bar-track"><div class="bar-fill" style="width: 34.6%;"></div></div>
-            <span style="font-family:var(--font-mono);">{{ "%.3f"|format(init.get('MLP', {}).get('f1', 0.346)) }}</span>
+            <div class="bar-track"><div class="bar-fill" data-width="34.6"></div></div>
+            <span class="mono">{{ "%.3f"|format(init.get('MLP', {}).get('f1', 0.346)) }}</span>
           </div>
           <div class="bar-row">
             <span>RandomForest</span>
-            <div class="bar-track"><div class="bar-fill" style="width: 41.4%;"></div></div>
-            <span style="font-family:var(--font-mono);">{{ "%.3f"|format(init.get('RandomForest', {}).get('f1', 0.414)) }}</span>
+            <div class="bar-track"><div class="bar-fill" data-width="41.4"></div></div>
+            <span class="mono">{{ "%.3f"|format(init.get('RandomForest', {}).get('f1', 0.414)) }}</span>
           </div>
           <div class="bar-row">
             <span>LogReg Awal</span>
-            <div class="bar-track"><div class="bar-fill" style="width: 52.1%;"></div></div>
-            <span style="font-family:var(--font-mono);">{{ "%.3f"|format(init.get('LogReg', {}).get('f1', 0.521)) }}</span>
+            <div class="bar-track"><div class="bar-fill" data-width="52.1"></div></div>
+            <span class="mono">{{ "%.3f"|format(init.get('LogReg', {}).get('f1', 0.521)) }}</span>
           </div>
           <div class="bar-row">
-            <strong style="color:var(--cyan);">LogReg Tuned</strong>
-            <div class="bar-track"><div class="bar-fill" style="width: {{ (opt_test.get('f1', 0.5534) * 100)|round(1) }}%; background: linear-gradient(90deg, #10b981, #22d3ee);"></div></div>
-            <strong style="font-family:var(--font-mono); color:var(--cyan);">{{ "%.3f"|format(opt_test.get('f1', 0.5534)) }}</strong>
+            <strong class="text-cyan">LogReg Tuned</strong>
+            <div class="bar-track"><div class="bar-fill bar-fill-success" data-width="{{ (opt_test.get('f1', 0.5534) * 100)|round(1) }}"></div></div>
+            <strong class="mono text-cyan">{{ "%.3f"|format(opt_test.get('f1', 0.5534)) }}</strong>
           </div>
-          <div style="font-size:0.78rem; color:var(--text-secondary); margin-top:10px;">
+          <div class="text-sec" style="font-size:0.78rem; margin-top:10px;">
             Optimasi threshold <code>t*=0,44</code> via <code>cross_val_predict</code> menaikkan Recall dari 0,632 menjadi <strong>0,760</strong> pada data uji.
           </div>
         </div>
@@ -432,17 +418,17 @@
           </div>
           {% for row in eval_summary.get('fairness_audit', {}).get('oof_train', {}).get('by_jenis_anggota', []) %}
           <div class="bar-row">
-            <span style="text-transform:capitalize;">{{ row.jenis_anggota }} (R)</span>
-            <div class="bar-track"><div class="bar-fill" style="width: {{ (row.recall * 100)|round(1) }}%; background: linear-gradient(90deg, #8b5cf6, #ec4899);"></div></div>
-            <span style="font-family:var(--font-mono);">{{ "%.3f"|format(row.recall) }}</span>
+            <span class="cap">{{ row.jenis_anggota }} (R)</span>
+            <div class="bar-track"><div class="bar-fill bar-fill-fairness" data-width="{{ (row.recall * 100)|round(1) }}"></div></div>
+            <span class="mono">{{ "%.3f"|format(row.recall) }}</span>
           </div>
           {% endfor %}
           {% set abl = eval_summary.get('ablation_jarak_km', {}) %}
-          <div style="margin-top:12px; padding:10px 12px; border-radius:10px; background:var(--bg-well); border:1px solid var(--border-subtle); font-size:0.79rem; color:var(--text-secondary);">
+          <div class="text-sec" style="margin-top:12px; padding:10px 12px; border-radius:10px; background:var(--bg-well); border:1px solid var(--border-subtle); font-size:0.79rem;">
             <strong>Temuan Ablasi Etika:</strong> Menghapus fitur <code>jarak_km</code> menjaga F1 Uji di
             <strong>{{ abl.get('tanpa_jarak_km', {}).get('test_f1', 0.549) }}</strong> sekaligus menurunkan selisih recall data uji dari
             <code>{{ abl.get('dengan_jarak_km', {}).get('test_selisih_recall', 0.2761) }}</code> menjadi
-            <strong style="color:var(--emerald);">{{ abl.get('tanpa_jarak_km', {}).get('test_selisih_recall', 0.0037) }}</strong> (Sangat Baik ≤ 0,10).
+            <strong class="text-emerald">{{ abl.get('tanpa_jarak_km', {}).get('test_selisih_recall', 0.0037) }}</strong> (Sangat Baik ≤ 0,10).
           </div>
         </div>
       </section>
@@ -456,7 +442,7 @@
             <span style="font-size:0.78rem; color:var(--text-muted);">ID anggota disimpan dalam bentuk pseudonim HMAC-SHA256</span>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%; max-width:420px;">
-            <input class="well-input" type="text" id="logSearch" placeholder="Cari ID, anggota, kategori..."
+            <input class="well-input" type="text" id="logSearch" placeholder="Cari nama, ID, anggota, kategori..."
                    style="padding:7px 12px; font-size:0.82rem; flex:1 1 160px;" oninput="filterHistory()" />
             <select class="well-input" id="logFilter" style="padding:7px 10px; font-size:0.82rem; flex:0 1 160px;" onchange="filterHistory()">
               <option value="all">Semua Status</option>
@@ -485,25 +471,25 @@
             <tbody>
               {% for row in history %}
               <tr data-label="{{ row.label }}">
-                <td style="font-family:var(--font-mono);">#{{ row.id }}</td>
-                <td style="color:var(--text-secondary); font-size:0.76rem;">{{ row.waktu[5:16] }}</td>
+                <td class="mono">#{{ row.id }}</td>
+                <td class="time-sm">{{ row.waktu[5:16] }}</td>
                 <td>
-                  <div style="font-weight:700; color:var(--text-primary);">{{ row.nama_anggota }}</div>
-                  <code style="font-size:0.71rem; color:var(--text-secondary);">{{ row.id_anggota_pseudonim }}</code>
+                  <div class="name-bold">{{ row.nama_anggota }}</div>
+                  <code class="sub-id">{{ row.id_anggota_pseudonim }}</code>
                 </td>
-                <td style="text-transform:capitalize;">{{ row.jenis_anggota }}</td>
+                <td class="cap">{{ row.jenis_anggota }}</td>
                 <td>{{ row.kategori_buku }}</td>
-                <td style="font-family:var(--font-mono);">{{ row.riwayat_telat }} / {{ row.riwayat_pinjam }}</td>
+                <td class="mono">{{ row.riwayat_telat }} / {{ row.riwayat_pinjam }}</td>
                 <td>
                   <div class="prob-cell">
                     <div class="prob-mini-bar">
-                      <div class="prob-mini-fill" style="width:{{ (row.probabilitas * 100)|round(0) }}%; background:{% if row.prediksi_kode == 1 %}#f43f5e{% else %}#10b981{% endif %};"></div>
+                      <div class="prob-mini-fill {{ 'bg-late' if row.prediksi_kode == 1 else 'bg-safe' }}" data-width="{{ (row.probabilitas * 100)|round(0) }}"></div>
                     </div>
                     <span>{{ "%.1f"|format(row.probabilitas * 100) }}%</span>
                   </div>
                 </td>
                 <td>
-                  <span class="status-pill {% if row.prediksi_kode == 1 %}pill-late{% else %}pill-safe{% endif %}">
+                  <span class="status-pill {{ 'pill-late' if row.prediksi_kode == 1 else 'pill-safe' }}">
                     {{ row.label }}
                   </span>
                 </td>
@@ -511,15 +497,14 @@
                   {% if row.pengingat_dikirim == 1 %}
                     <span class="status-pill pill-sent">✓ Terkirim</span>
                   {% elif row.tombol_pengingat_aktif == 1 %}
-                    <button type="button" class="btn-chip" style="border-color:rgba(244,63,94,0.45); color:#fb7185;"
-                            onclick="kirimPengingat({{ row.id }}, this, true)">
+                    <button type="button" class="btn-chip btn-remind-sm" data-log-id="{{ row.id }}" data-table-btn="1" onclick="kirimPengingatBtn(this)">
                       📩 Kirim
                     </button>
                   {% else %}
                     <span style="color:var(--text-muted);">—</span>
                   {% endif %}
                 </td>
-                <td style="color:var(--text-secondary);">{{ row.catatan }}</td>
+                <td class="text-sec">{{ row.catatan }}</td>
               </tr>
               {% else %}
               <tr><td colspan="10" style="text-align:center; color:var(--text-muted); padding:24px;">Belum ada riwayat prediksi di SQLite.</td></tr>
@@ -538,43 +523,55 @@
         <h2>🛡️ Model Card &amp; Kebijakan Etika Kelompok 1</h2>
         <button type="button" class="btn-chip" onclick="closeModal()">✕ Tutup</button>
       </div>
-      <div style="font-size:0.88rem; line-height:1.6; color:var(--text-secondary);">
-        <p><strong style="color:var(--text-primary);">Model:</strong> {{ model_info.name }} ({{ model_info.version }}) dengan <code>ColumnTransformer</code> (<code>OneHotEncoder</code> + <code>StandardScaler</code>) dan threshold <code>{{ model_info.threshold }}</code>.</p>
-        <p><strong style="color:var(--text-primary);">Tujuan Penggunaan:</strong> Membantu petugas sirkulasi mengirim pengingat lebih awal kepada anggota yang berisiko terlambat mengembalikan buku.</p>
+      <div class="text-sec" style="font-size:0.88rem; line-height:1.6;">
+        <p><strong class="text-pri">Model:</strong> {{ model_info.name }} ({{ model_info.version }}) dengan <code>ColumnTransformer</code> (<code>OneHotEncoder</code> + <code>StandardScaler</code>) dan threshold <code>{{ model_info.threshold }}</code>.</p>
+        <p><strong class="text-pri">Tujuan Penggunaan:</strong> Membantu petugas sirkulasi mengirim pengingat lebih awal kepada anggota yang berisiko terlambat mengembalikan buku.</p>
         <div class="alert-error" style="margin:12px 0;">
           <strong>LARANGAN KERAS:</strong> Skor risiko dilarang digunakan untuk menjatuhkan denda otomatis, pemblokiran akun, atau evaluasi kedisiplinan anggota.
         </div>
-        <p><strong style="color:var(--text-primary);">Privasi:</strong> Kolom <code>id_anggota</code> dipseudonimkan dengan HMAC-SHA256 + salt rahasia dan tidak dimasukkan sebagai fitur pelatihan maupun inferensi.</p>
+        <p><strong class="text-pri">Privasi:</strong> Kolom <code>id_anggota</code> dipseudonimkan dengan HMAC-SHA256 + salt rahasia dan tidak dimasukkan sebagai fitur pelatihan maupun inferensi.</p>
       </div>
     </div>
   </div>
 
   <div class="toast" id="toastMsg"></div>
 
-  <!-- =======================================================================
-       SCRIPT INTERAKTIF DASHBOARD
-       ======================================================================= -->
+  <!-- SCRIPT INTERAKTIF DASHBOARD (100% JavaScript Murni tanpa Sintaks Jinja2) -->
   <script>
-    // Inisialisasi tema, rasio langsung, dan sinkronisasi pill kategori saat halaman dimuat
     (function initDashboard() {
       const saved = localStorage.getItem('libraryai_theme');
       if (saved === 'light') {
         document.body.classList.add('theme-light');
         document.getElementById('themeToggle').textContent = '🌙 Gelap';
       }
+
+      // Terapkan lebar progress bar & posisi gauge SVG dari atribut data-* secara dinamis
+      document.querySelectorAll('[data-width]').forEach(el => {
+        el.style.width = el.dataset.width + '%';
+      });
+      const arc = document.getElementById('riskArc');
+      if (arc && arc.dataset.offset) {
+        requestAnimationFrame(() => {
+          arc.style.strokeDashoffset = arc.dataset.offset;
+        });
+      }
+      const akhirSel = document.getElementById('akhir_semester');
+      if (akhirSel && akhirSel.dataset.selected) {
+        akhirSel.value = akhirSel.dataset.selected;
+      }
+
       updateLiveRatio();
       syncKategoriPills();
 
-      // Jika halaman dirender setelah POST /predict (ada hasil atau error), gulir rapi ke hasil
-      {% if result or errors %}
-      const targetEl = document.getElementById('hasil-prediksi') || document.getElementById('prediksi-engine');
-      if (targetEl) {
-        setTimeout(() => targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+      // Gulir mulus ke hasil prediksi jika halaman dimuat dari hasil POST /predict
+      if (document.body.dataset.hasResult === '1') {
+        const targetEl = document.getElementById('hasil-prediksi') || document.getElementById('prediksi-engine');
+        if (targetEl) {
+          setTimeout(() => targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+        }
       }
-      {% endif %}
     })();
 
-    // Buka & tutup laci sidebar pada tampilan HP / Tablet (<= 1080px)
     function openSidebar() {
       document.getElementById('appSidebar').classList.add('open');
       document.getElementById('sidebarBackdrop').classList.add('open');
@@ -585,14 +582,12 @@
       document.getElementById('sidebarBackdrop').classList.remove('open');
     }
 
-    // Tandai menu sidebar yang sedang aktif & tutup drawer otomatis di HP/Tablet
     function setActiveNav(el) {
       document.querySelectorAll('.sidebar .nav-item[data-nav]').forEach(item => item.classList.remove('active'));
       if (el) el.classList.add('active');
       if (window.innerWidth <= 1080) closeSidebar();
     }
 
-    // ScrollSpy ringan agar highlight menu sidebar mengikuti bagian yang sedang dilihat
     window.addEventListener('scroll', () => {
       const sections = ['command-center', 'prediksi-engine', 'analitik-fairness', 'riwayat-log'];
       let current = sections[0];
@@ -605,14 +600,12 @@
       });
     }, { passive: true });
 
-    // Ubah tema Gelap / Terang dan simpan ke localStorage
     function toggleTheme() {
       const isLight = document.body.classList.toggle('theme-light');
       localStorage.setItem('libraryai_theme', isLight ? 'light' : 'dark');
       document.getElementById('themeToggle').textContent = isLight ? '🌙 Gelap' : '☀️ Terang';
     }
 
-    // Pilih jenis anggota & sesuaikan batas_hari otomatis (7 hari mahasiswa, 14 hari dosen/staf)
     function selectJenis(val, btn) {
       document.getElementById('jenis_anggota').value = val;
       document.querySelectorAll('#segJenis .seg-btn').forEach(b => b.classList.remove('active'));
@@ -620,14 +613,12 @@
       document.getElementById('batas_hari').value = (val === 'mahasiswa') ? 7 : 14;
     }
 
-    // Pilih kategori buku lewat pill & sinkronkan dengan input teks
     function selectKategori(val, btn) {
       document.getElementById('kategori_buku').value = val;
       document.querySelectorAll('#segKat .seg-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
     }
 
-    // Sinkronkan highlight pill kategori saat petugas mengetik manual (termasuk kategori baru spt "majalah")
     function syncKategoriPills() {
       const val = (document.getElementById('kategori_buku').value || '').trim().toLowerCase();
       document.querySelectorAll('#segKat .seg-btn').forEach(btn => {
@@ -635,7 +626,6 @@
       });
     }
 
-    // Hitung rasio_telat pratinjau secara real-time tanpa error pembagian nol
     function updateLiveRatio() {
       const p = parseFloat(document.getElementById('riwayat_pinjam').value) || 0;
       const t = parseFloat(document.getElementById('riwayat_telat').value) || 0;
@@ -643,7 +633,6 @@
       document.getElementById('liveRatioLabel').textContent = 'rasio: ' + r;
     }
 
-    // Isi form cepat untuk demo skenario uji 1, 2, dan 3
     function fillPreset(mode) {
       if (mode === 'risk') {
         document.getElementById('id_anggota').value = 'A10501';
@@ -685,18 +674,17 @@
       updateLiveRatio();
     }
 
-    // Kirim permintaan POST asinkron untuk menandai pengingat terkirim pada SQLite
-    async function kirimPengingat(logId, btnEl, isTableBtn = false) {
+    async function kirimPengingatBtn(btnEl) {
+      const logId = btnEl.dataset.logId;
+      const isTableBtn = btnEl.dataset.tableBtn === '1';
       const res = await fetch('/kirim-pengingat/' + logId, { method: 'POST' });
       const data = await res.json();
       if (res.ok) {
-        if (isTableBtn && btnEl) {
+        if (isTableBtn) {
           btnEl.outerHTML = '<span class="status-pill pill-sent">✓ Terkirim</span>';
         } else {
-          if (btnEl) {
-            btnEl.disabled = true;
-            btnEl.textContent = '✓ Pengingat Lebih Awal Telah Dijadwalkan';
-          }
+          btnEl.disabled = true;
+          btnEl.textContent = '✓ Pengingat Lebih Awal Telah Dijadwalkan';
           const st = document.getElementById('remindStatus');
           if (st) { st.style.color = '#34d399'; st.textContent = data.message; }
         }
@@ -706,7 +694,6 @@
       }
     }
 
-    // Filter baris tabel log SQLite berdasarkan teks dan status
     function filterHistory() {
       const q = (document.getElementById('logSearch').value || '').toLowerCase();
       const flt = document.getElementById('logFilter').value;

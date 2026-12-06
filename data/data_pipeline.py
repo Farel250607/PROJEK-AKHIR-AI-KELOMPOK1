@@ -5,6 +5,7 @@ dengan HMAC-SHA256 + salt rahasia (Modul 9), dan menghasilkan ringkasan EDA.
 """
 import hashlib
 import hmac
+import importlib
 import json
 import os
 from pathlib import Path
@@ -33,7 +34,7 @@ def pseudonymize_id(raw_id: str, salt: str) -> str:
 def main() -> None:
     raw_csv = DATA_DIR / "peminjaman_buku.csv"
     if not raw_csv.exists():
-        import kode_awal_k1  # noqa: F401
+        importlib.import_module("kode_awal_k1")
 
     df_raw = pd.read_csv(raw_csv)
     salt = os.environ.get("LIBRARY_PSEUDO_SALT", DEFAULT_DEV_SALT)

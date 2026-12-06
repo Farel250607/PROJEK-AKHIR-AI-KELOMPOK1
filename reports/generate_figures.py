@@ -47,7 +47,7 @@ def save_card(filename: str, header: str, subheader: str, accent: str, draw_fn):
 
 
 # --- Day 1 (30 Nov): Kick-off, 5 Peran & 5 Ide Rumusan Masalah ---
-def draw_day1(fig, ax):
+def draw_day1(_fig, ax):
     roles = [
         ("Ketua / PM", "Wawancara, Charter, Kanban, Laporan", "#1D4ED8"),
         ("Data Engineer", "EDA, Kamus Data, Pseudonimisasi", "#0F766E"),
@@ -82,7 +82,7 @@ save_card("day_01_30nov.png", "Hari 1 — Senin, 30 November 2026 | Kick-off & P
 
 
 # --- Day 2 (1 Des): Project Charter & Metrik Utama ---
-def draw_day2(fig, ax):
+def draw_day2(_fig, ax):
     ax.text(2.5, 43.2, "L1 — Project Charter & Target Kinerja Terukur", fontsize=10, fontweight="bold", color="#0F172A")
     boxes = [
         ("Kelas Positif", "terlambat = 1", "FN = pengingat gagal dikirim\nFP = pengingat ekstra (biaya rendah)", "#DC2626", "#FEF2F2"),
@@ -107,7 +107,7 @@ save_card("day_02_01des.png", "Hari 2 — Selasa, 1 Desember 2026 | L1 Project C
 
 
 # --- Day 3 (2 Des): CP1 Arsitektur 4 Lapisan & Kamus Data ---
-def draw_day3(fig, ax):
+def draw_day3(_fig, ax):
     layers = [
         ("Lapisan 1: Antarmuka Petugas", "Form Web HTML + Tombol 'Kirim Pengingat' + Halaman /riwayat", "#1E40AF", "#DBEAFE"),
         ("Lapisan 2: API & Validasi (Flask)", "POST /predict, GET /riwayat, Validasi HTTP 400, Pseudonim ID", "#0F766E", "#CCFBF1"),
@@ -128,7 +128,7 @@ save_card("day_03_02des.png", "Hari 3 — Rabu, 2 Desember 2026 | CP1 Arsitektur
 
 
 # --- Day 4 (3 Des): L2 & L3 Kanban Board & Repo ---
-def draw_day4(fig, ax):
+def draw_day4(_fig, ax):
     cols = [
         ("TO DO / BACKLOG", ["[ME-02] Tuning & Threshold", "[AE-01] Flask /predict", "[QA-01] Audit Fairness"], "#64748B", "#F1F5F9"),
         ("IN PROGRESS", ["[DE-01] Jalankan kode_awal_k1", "[DE-02] Pseudonimisasi ID", "[ME-01] 5-Fold CV 4 Model"], "#D97706", "#FEF3C7"),
@@ -149,7 +149,7 @@ save_card("day_04_03des.png", "Hari 4 — Kamis, 3 Desember 2026 | L2 Desain & L
 
 
 # --- Day 5 (4 Des): Data Exploration Chart (Real EDA Data) ---
-def draw_day5(fig, ax):
+def draw_day5(fig, _ax):
     ax1 = fig.add_axes([0.08, 0.14, 0.38, 0.62])
     jenis = [r["jenis_anggota"].capitalize() for r in EDA["by_jenis_anggota"]]
     props_j = [r["proporsi_terlambat"] * 100 for r in EDA["by_jenis_anggota"]]
@@ -175,7 +175,7 @@ save_card("day_05_04des.png", "Hari 5 — Jumat, 4 Desember 2026 | Eksplorasi Da
 
 
 # --- Day 6 (5 Des): Pseudonimisasi & Kamus Data ---
-def draw_day6(fig, ax):
+def draw_day6(_fig, ax):
     ax.text(2.5, 42.5, "Pipeline Pseudonimisasi HMAC-SHA256 + Salt Rahasia (Modul 9)", fontsize=9.8, fontweight="bold", color="#0F172A")
     steps = [
         ("ID Mentah\n(A10000)", "#FEE2E2", "#B91C1C"),
@@ -201,7 +201,7 @@ save_card("day_06_05des.png", "Hari 6 — Sabtu, 5 Desember 2026 | Pseudonimisas
 
 
 # --- Day 7 (6 Des): L4 Progres 1 — 4 Model CV + Confusion Matrix ---
-def draw_day7(fig, ax):
+def draw_day7(fig, _ax):
     ax1 = fig.add_axes([0.07, 0.14, 0.44, 0.62])
     m_names = ["Baseline", "LogReg", "RandomForest", "MLP"]
     precs = [EVAL["initial_cv_4_models"][m]["precision"] for m in m_names]
@@ -237,7 +237,7 @@ save_card("day_07_06des.png", "Hari 7 — Minggu, 6 Desember 2026 | L4 Progres 1
 
 
 # --- Day 8 (7 Des): CP2 Presentasi Progres & Rekayasa Fitur + GridSearchCV ---
-def draw_day8(fig, ax):
+def draw_day8(fig, _ax):
     ax1 = fig.add_axes([0.28, 0.14, 0.67, 0.63])
     top_feats = EVAL["feature_weights"][:8][::-1]
     names = [f["feature"].replace("num__", "").replace("kat__", "") for f in top_feats]
@@ -257,7 +257,7 @@ save_card("day_08_07des.png", "Hari 8 — Senin, 7 Desember 2026 | CP2 & Rekayas
 
 
 # --- Day 9 (8 Des): Optimasi Threshold & Sebelum-Sesudah + Analisis FN/FP ---
-def draw_day9(fig, ax):
+def draw_day9(fig, _ax):
     ax1 = fig.add_axes([0.08, 0.15, 0.45, 0.60])
     curve = EVAL["tuned_cv_models"]["LogReg_Tuned"]["threshold_curve"]
     ths = [c["threshold"] for c in curve]
@@ -290,7 +290,7 @@ save_card("day_09_08des.png", "Hari 9 — Selasa, 8 Desember 2026 | Threshold cr
 
 
 # --- Day 10 (9 Des): Flask App UI LibraryAI Command Center & SQLite Log ---
-def draw_day10(fig, ax):
+def draw_day10(_fig, ax):
     # Simulasi tampilan LibraryAI Command Center (Dark Obsidian + Pulse UI + Gauge 95.2%)
     ax.add_patch(patches.FancyBboxPatch((2.5, 4.5), 95, 39.5, boxstyle="round,pad=0.4", facecolor="#080B18", edgecolor="#6366F1", linewidth=1.4))
     # Sidebar kiri mini
@@ -334,7 +334,7 @@ save_card("day_10_09des.png", "Hari 10 — Rabu, 9 Desember 2026 | LibraryAI Com
 
 
 # --- Day 11 (10 Des): CP3 & L5 Audit Fairness + Ablasi jarak_km ---
-def draw_day11(fig, ax):
+def draw_day11(fig, _ax):
     ax1 = fig.add_axes([0.08, 0.15, 0.43, 0.59])
     oof_rows = EVAL["fairness_audit"]["oof_train"]["by_jenis_anggota"]
     groups = [r["jenis_anggota"].capitalize() for r in oof_rows]
@@ -371,7 +371,7 @@ save_card("day_11_10des.png", "Hari 11 — Kamis, 10 Desember 2026 | CP3 Demo & 
 
 
 # --- Day 12 (11 Des): Uji 6 Skenario Aplikasi (6/6 Lulus) ---
-def draw_day12(fig, ax):
+def draw_day12(_fig, ax):
     ax.text(2.5, 42.5, "Hasil Eksekusi Otomatis 6 Skenario Aplikasi Flask (tests/test_app_scenarios.py)", fontsize=9.6, fontweight="bold", color="#0F172A")
     short_summaries = [
         "Skenario 1: Anggota berisiko | HTTP 200 | label=terlambat, prob=0.947, pengingat=AKTIF",
@@ -393,7 +393,7 @@ save_card("day_12_11des.png", "Hari 12 — Jumat, 11 Desember 2026 | Pengujian 6
 
 
 # --- Day 13 (12 Des): L6 Laporan, Slide, Video, README, Tag v1.0 ---
-def draw_day13(fig, ax):
+def draw_day13(_fig, ax):
     items = [
         ("Laporan Teknis & Logbook", "LAPORAN DAN LONGBOOK.docx\n(Bab 1–5 + 15 Hari Logbook)", "#1D4ED8"),
         ("Penjelasan & Role Docs", "penjelasan.md + TUGAS_DAN_\nPEMBAGIAN_ROLE.docx", "#0F766E"),
@@ -415,7 +415,7 @@ save_card("day_13_12des.png", "Hari 13 — Sabtu, 12 Desember 2026 | L6 Paket Ak
 
 
 # --- Day 14 (13 Des): Gladi Presentasi & 5 Pertanyaan Checkpoint ---
-def draw_day14(fig, ax):
+def draw_day14(_fig, ax):
     ax.text(2.5, 42.5, "Simulasi Gladi Presentasi (Stopwatch 10 Menit) & Bank Jawaban 5 Pertanyaan", fontsize=9.5, fontweight="bold", color="#0F172A")
     segments = [
         ("00:00–02:00", "Ketua / PM", "Latar belakang, Rumusan Masalah, Arsitektur", "#1D4ED8"),
@@ -436,7 +436,7 @@ save_card("day_14_13des.png", "Hari 14 — Minggu, 13 Desember 2026 | Gladi Bers
 
 
 # --- Day 15 (14 Des): Presentasi Akhir, Daftar Periksa & L7 Refleksi ---
-def draw_day15(fig, ax):
+def draw_day15(_fig, ax):
     ax.text(2.5, 42.5, "Capaian Daftar Periksa Akhir Kelompok 1 & Evaluasi Target Keberhasilan", fontsize=9.6, fontweight="bold", color="#0F172A")
     checklist = [
         "1. Pipeline ColumnTransformer (OHE + Scaler) di 4 model      [TERPENUHI]",

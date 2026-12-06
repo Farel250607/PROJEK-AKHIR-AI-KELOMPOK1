@@ -801,6 +801,28 @@ tbody tr:hover { background: var(--bg-hover); }
 }
 .toast.show { display: block; animation: fadeUp 0.25s ease; }
 
+/* Kelas utilitas agar HTML Jinja2 bersih tanpa inline CSS dinamis */
+.bg-late { background: #f43f5e; }
+.bg-safe { background: #10b981; }
+.txt-late { color: #fb7185; }
+.txt-safe { color: #34d399; }
+.arc-late { stroke: #f43f5e; }
+.arc-safe { stroke: #10b981; }
+.no-shadow { box-shadow: none; }
+.mono { font-family: var(--font-mono); }
+.cap { text-transform: capitalize; }
+.text-sec { color: var(--text-secondary); }
+.text-pri { color: var(--text-primary); }
+.text-cyan { color: var(--cyan); }
+.text-emerald { color: var(--emerald); }
+.bar-fill-success { background: linear-gradient(90deg, #10b981, #22d3ee); }
+.bar-fill-fairness { background: linear-gradient(90deg, #8b5cf6, #ec4899); }
+.bar-fill-muted { background: #64748b; }
+.btn-remind-sm { border-color: rgba(244, 63, 94, 0.45); color: #fb7185; }
+.sub-id { font-size: 0.71rem; color: var(--text-secondary); }
+.time-sm { color: var(--text-secondary); font-size: 0.76rem; }
+.name-bold { font-weight: 700; color: var(--text-primary); }
+
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }

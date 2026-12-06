@@ -7,15 +7,12 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='white' font-size='16' font-family='sans-serif' font-weight='bold'%3EAI%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}" />
   <style>
-    /* Ukuran sel tabel dibuat sedikit lebih ringkas agar muat nyaman di layar laptop/tablet */
     #historyTable th, #historyTable td { padding: 8px 8px; font-size: 0.78rem; }
   </style>
 </head>
 <body>
-  <!-- Backdrop untuk drawer sidebar di layar HP & Tablet -->
   <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
 
-  <!-- Sidebar Navigasi yang konsisten dengan halaman utama -->
   <aside class="sidebar" id="appSidebar">
     <div>
       <div class="brand-lockup">
@@ -73,7 +70,7 @@
             <span style="font-size:0.79rem; color:var(--text-muted);">Seluruh identitas anggota tersimpan sebagai pseudonim HMAC-SHA256</span>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%; max-width:420px;">
-            <input class="well-input" type="text" id="logSearch" placeholder="Filter ID, anggota, kategori..."
+            <input class="well-input" type="text" id="logSearch" placeholder="Filter nama, ID, anggota, kategori..."
                    style="padding:7px 12px; font-size:0.82rem; flex:1 1 160px;" oninput="filterHistory()" />
             <select class="well-input" id="logFilter" style="padding:7px 10px; font-size:0.82rem; flex:0 1 160px;" onchange="filterHistory()">
               <option value="all">Semua Status</option>
@@ -95,33 +92,33 @@
             <tbody>
               {% for row in history %}
               <tr data-label="{{ row.label }}">
-                <td style="font-family:var(--font-mono);">#{{ row.id }}</td>
-                <td style="color:var(--text-secondary); font-size:0.75rem;">{{ row.waktu[5:16] }}</td>
+                <td class="mono">#{{ row.id }}</td>
+                <td class="time-sm">{{ row.waktu[5:16] }}</td>
                 <td>
-                  <div style="font-weight:700; color:var(--text-primary);">{{ row.nama_anggota }}</div>
-                  <code style="font-size:0.70rem; color:var(--text-secondary);">{{ row.id_anggota_pseudonim }}</code>
+                  <div class="name-bold">{{ row.nama_anggota }}</div>
+                  <code class="sub-id">{{ row.id_anggota_pseudonim }}</code>
                 </td>
-                <td style="text-transform:capitalize;">{{ row.jenis_anggota }}</td>
+                <td class="cap">{{ row.jenis_anggota }}</td>
                 <td>{{ row.kategori_buku }}</td>
                 <td>{{ row.jumlah_buku }}</td>
                 <td>{{ row.batas_hari }}h</td>
-                <td style="font-family:var(--font-mono);">{{ row.riwayat_telat }}/{{ row.riwayat_pinjam }}</td>
+                <td class="mono">{{ row.riwayat_telat }}/{{ row.riwayat_pinjam }}</td>
                 <td>{{ 'Ya' if row.akhir_semester == 1 else 'Tdk' }}</td>
                 <td>{{ row.jarak_km }} km</td>
                 <td>
                   <div class="prob-cell">
                     <div class="prob-mini-bar">
-                      <div class="prob-mini-fill" style="width:{{ (row.probabilitas * 100)|round(0) }}%; background:{% if row.prediksi_kode == 1 %}#f43f5e{% else %}#10b981{% endif %};"></div>
+                      <div class="prob-mini-fill {{ 'bg-late' if row.prediksi_kode == 1 else 'bg-safe' }}" data-width="{{ (row.probabilitas * 100)|round(0) }}"></div>
                     </div>
                     <span>{{ "%.1f"|format(row.probabilitas * 100) }}%</span>
                   </div>
                 </td>
                 <td>
-                  <span class="status-pill {% if row.prediksi_kode == 1 %}pill-late{% else %}pill-safe{% endif %}">
+                  <span class="status-pill {{ 'pill-late' if row.prediksi_kode == 1 else 'pill-safe' }}">
                     {{ row.label }}
                   </span>
                 </td>
-                <td style="color:var(--text-secondary);">{{ row.catatan }}</td>
+                <td class="text-sec">{{ row.catatan }}</td>
               </tr>
               {% else %}
               <tr><td colspan="13" style="text-align:center; color:var(--text-muted); padding:24px;">Belum ada data log.</td></tr>
@@ -133,29 +130,31 @@
     </main>
   </div>
 
-  <!-- Modal Model Card & Etika agar tetap bisa dibuka dari halaman /riwayat -->
   <div class="modal-backdrop" id="ethicsModal" onclick="if(event.target===this) closeModal()">
     <div class="modal-card">
       <div class="card-header">
         <h2>🛡️ Model Card &amp; Kebijakan Etika Kelompok 1</h2>
         <button type="button" class="btn-chip" onclick="closeModal()">✕ Tutup</button>
       </div>
-      <div style="font-size:0.88rem; line-height:1.6; color:var(--text-secondary);">
-        <p><strong style="color:var(--text-primary);">Tujuan Penggunaan:</strong> Membantu petugas sirkulasi mengirim pengingat lebih awal kepada anggota yang berisiko terlambat mengembalikan buku.</p>
+      <div class="text-sec" style="font-size:0.88rem; line-height:1.6;">
+        <p><strong class="text-pri">Tujuan Penggunaan:</strong> Membantu petugas sirkulasi mengirim pengingat lebih awal kepada anggota yang berisiko terlambat mengembalikan buku.</p>
         <div class="alert-error" style="margin:12px 0;">
           <strong>LARANGAN KERAS:</strong> Skor risiko dilarang digunakan untuk denda otomatis, pemblokiran akun, atau evaluasi kedisiplinan anggota.
         </div>
-        <p><strong style="color:var(--text-primary);">Privasi:</strong> Kolom <code>id_anggota</code> dipseudonimkan dengan HMAC-SHA256 + salt rahasia sebelum dicatat ke SQLite.</p>
+        <p><strong class="text-pri">Privasi:</strong> Kolom <code>id_anggota</code> dipseudonimkan dengan HMAC-SHA256 + salt rahasia sebelum dicatat ke SQLite.</p>
       </div>
     </div>
   </div>
 
   <script>
-    (function initTheme() {
+    (function initRiwayat() {
       if (localStorage.getItem('libraryai_theme') === 'light') {
         document.body.classList.add('theme-light');
         document.getElementById('themeToggle').textContent = '🌙 Gelap';
       }
+      document.querySelectorAll('[data-width]').forEach(el => {
+        el.style.width = el.dataset.width + '%';
+      });
     })();
 
     function openSidebar() {

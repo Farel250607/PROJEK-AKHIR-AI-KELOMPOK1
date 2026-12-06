@@ -409,7 +409,6 @@ def build():
     t_rf = EVAL["tuned_cv_models"]["RandomForest_Tuned"]
     t_mlp = EVAL["tuned_cv_models"]["MLP_Tuned"]
     tm_opt = EVAL["test_metrics"]["threshold_optimal"]
-    tm_05 = EVAL["test_metrics"]["threshold_0.5"]
     add_styled_table(
         doc,
         ["Tahap Evaluasi", "Threshold", "Precision", "Recall", "F1-Score", "ROC-AUC"],

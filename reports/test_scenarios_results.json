@@ -64,7 +64,7 @@
         "rekomendasi_petugas": "Berisiko terlambat: aktifkan pengingat lebih awal (H-2/H-1) kepada anggota.",
         "threshold": 0.44,
         "tombol_pengingat_aktif": true,
-        "waktu": "2026-12-06 20:18:05"
+        "waktu": "2026-12-06 20:32:44"
       }
     },
     {
@@ -129,7 +129,7 @@
         "rekomendasi_petugas": "Risiko rendah (tepat waktu): tidak perlu pengingat awal.",
         "threshold": 0.44,
         "tombol_pengingat_aktif": false,
-        "waktu": "2026-12-06 20:18:05"
+        "waktu": "2026-12-06 20:32:44"
       }
     },
     {
@@ -194,7 +194,7 @@
         "rekomendasi_petugas": "Risiko rendah (tepat waktu): tidak perlu pengingat awal.",
         "threshold": 0.44,
         "tombol_pengingat_aktif": false,
-        "waktu": "2026-12-06 20:18:05"
+        "waktu": "2026-12-06 20:32:44"
       }
     },
     {
@@ -280,7 +280,7 @@
         "rekomendasi_petugas": "Risiko rendah (tepat waktu): tidak perlu pengingat awal.",
         "threshold": 0.44,
         "tombol_pengingat_aktif": false,
-        "waktu": "2026-12-06 20:18:05"
+        "waktu": "2026-12-06 20:32:44"
       }
     },
     {

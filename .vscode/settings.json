@@ -1,0 +1,11 @@
+{
+  "python.analysis.extraPaths": [
+    "src",
+    "app",
+    "data"
+  ],
+  "python.analysis.typeCheckingMode": "basic",
+  "files.exclude": {
+    "**/__pycache__": true
+  }
+}

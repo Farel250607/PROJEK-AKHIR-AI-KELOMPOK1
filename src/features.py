@@ -41,6 +41,7 @@ class LibraryFeatureEngineer(BaseEstimator, TransformerMixin):
         self.include_jarak = include_jarak
 
     def fit(self, X, y=None):
+        _ = (X, y)
         return self
 
     def transform(self, X):

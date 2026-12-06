@@ -11,6 +11,7 @@ Menyediakan:
 """
 import hashlib
 import hmac
+import importlib
 import json
 import os
 import sqlite3
@@ -25,8 +26,8 @@ from flask import Flask, jsonify, render_template, request
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR / "src"))
 
-# Pastikan LibraryFeatureEngineer dapat di-unpickle dari joblib
-import features  # noqa: F401, E402
+# Pastikan modul features terdaftar di sys.modules agar joblib dapat memuat LibraryFeatureEngineer
+importlib.import_module("features")
 
 MODEL_PATH = ROOT_DIR / "models" / "model_terlambat.joblib"
 EVAL_PATH = ROOT_DIR / "reports" / "evaluation_results.json"
@@ -180,8 +181,9 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             prep = pipe.named_steps["prep"]
             clf = pipe.named_steps["clf"]
             x_vec = prep.transform(transformed)
-            if hasattr(x_vec, "toarray"):
-                x_vec = x_vec.toarray()
+            to_dense = getattr(x_vec, "toarray", None)
+            if callable(to_dense):
+                x_vec = to_dense()
             vals = x_vec[0]
             coefs = clf.coef_[0]
             names = prep.get_feature_names_out()

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Riwayat Log SQLite — LibraryAI Command Center</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='white' font-size='16' font-family='sans-serif' font-weight='bold'%3EAI%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}" />
+  <style>
+    /* Ukuran sel tabel dibuat sedikit lebih ringkas agar muat nyaman di layar laptop/tablet */
+    #historyTable th, #historyTable td { padding: 8px 8px; font-size: 0.78rem; }
+  </style>
+</head>
+<body>
+  <!-- Backdrop untuk drawer sidebar di layar HP & Tablet -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+
+  <!-- Sidebar Navigasi yang konsisten dengan halaman utama -->
+  <aside class="sidebar" id="appSidebar">
+    <div>
+      <div class="brand-lockup">
+        <div class="brand-badge">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            <circle cx="12" cy="10" r="2.2"></circle>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h2>LibraryAI</h2>
+          <span>LOG MONITOR</span>
+        </div>
+        <button type="button" class="sidebar-close-btn" onclick="closeSidebar()" aria-label="Tutup Menu">✕</button>
+      </div>
+
+      <div class="nav-section-label">Workspace</div>
+      <a class="nav-item" href="/#command-center"><span>⚡</span> Command Center</a>
+      <a class="nav-item" href="/#prediksi-engine"><span>🎯</span> Prediksi Risiko</a>
+      <a class="nav-item" href="/#analitik-fairness"><span>📊</span> Analitik &amp; Fairness</a>
+      <a class="nav-item active" href="/riwayat"><span>🗄️</span> Halaman Riwayat ({{ db_stats.total }})</a>
+
+      <div class="nav-section-label">Tata Kelola AI</div>
+      <button type="button" class="nav-item" onclick="openModal(); closeSidebar();"><span>🛡️</span> Model Card &amp; Etika</button>
+      <a class="nav-item" href="/riwayat?format=json" target="_blank"><span>🔗</span> JSON API Feed</a>
+    </div>
+
+    <div class="sidebar-model-box">
+      <div class="led-row"><span class="led-dot"></span><span>SQLITE CONNECTED</span></div>
+      <div class="mini-kv"><span>Total Log</span><strong>{{ db_stats.total }}</strong></div>
+      <div class="mini-kv"><span>Berisiko</span><strong>{{ db_stats.total_berisiko }}</strong></div>
+      <div class="mini-kv"><span>Terkirim</span><strong>{{ db_stats.total_terkirim }}</strong></div>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="menu-toggle-btn" onclick="openSidebar()" aria-label="Buka Menu">☰ Menu</button>
+        <div class="status-chip"><span class="led-dot"></span><span>SQLite Log <span class="status-detail">· 20 Prediksi Terbaru</span></span></div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn-chip" id="themeToggle" onclick="toggleTheme()">☀️ Terang</button>
+        <a class="btn-chip" href="/riwayat?format=json" target="_blank">🔗 JSON</a>
+        <a class="btn-chip" href="/">← Form Prediksi</a>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="card">
+        <div class="table-toolbar">
+          <div>
+            <h2 style="margin:0; font-size:1.12rem;">Riwayat 20 Prediksi Terakhir (Log SQLite)</h2>
+            <span style="font-size:0.79rem; color:var(--text-muted);">Seluruh identitas anggota tersimpan sebagai pseudonim HMAC-SHA256</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%; max-width:420px;">
+            <input class="well-input" type="text" id="logSearch" placeholder="Filter ID, anggota, kategori..."
+                   style="padding:7px 12px; font-size:0.82rem; flex:1 1 160px;" oninput="filterHistory()" />
+            <select class="well-input" id="logFilter" style="padding:7px 10px; font-size:0.82rem; flex:0 1 160px;" onchange="filterHistory()">
+              <option value="all">Semua Status</option>
+              <option value="terlambat">Hanya Terlambat</option>
+              <option value="tidak terlambat">Hanya Tepat Waktu</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table id="historyTable">
+            <thead>
+              <tr>
+                <th>ID</th><th>Waktu</th><th>Nama Anggota</th><th>Pseudonim</th><th>Anggota</th>
+                <th>Kategori</th><th>Buku</th><th>Batas</th><th>Telat/Pinjam</th>
+                <th>UAS</th><th>Jarak</th><th>Probabilitas</th><th>Label</th><th>Catatan</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in history %}
+              <tr data-label="{{ row.label }}">
+                <td style="font-family:var(--font-mono);">#{{ row.id }}</td>
+                <td style="color:var(--text-secondary);">{{ row.waktu }}</td>
+                <td style="font-weight:600; color:var(--text-primary);">{{ row.nama_anggota }}</td>
+                <td><code>{{ row.id_anggota_pseudonim }}</code></td>
+                <td style="text-transform:capitalize;">{{ row.jenis_anggota }}</td>
+                <td>{{ row.kategori_buku }}</td>
+                <td>{{ row.jumlah_buku }}</td>
+                <td>{{ row.batas_hari }}h</td>
+                <td style="font-family:var(--font-mono);">{{ row.riwayat_telat }}/{{ row.riwayat_pinjam }}</td>
+                <td>{{ 'Ya' if row.akhir_semester == 1 else 'Tdk' }}</td>
+                <td>{{ row.jarak_km }} km</td>
+                <td>
+                  <div class="prob-cell">
+                    <div class="prob-mini-bar">
+                      <div class="prob-mini-fill" style="width:{{ (row.probabilitas * 100)|round(0) }}%; background:{% if row.prediksi_kode == 1 %}#f43f5e{% else %}#10b981{% endif %};"></div>
+                    </div>
+                    <span>{{ "%.1f"|format(row.probabilitas * 100) }}%</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="status-pill {% if row.prediksi_kode == 1 %}pill-late{% else %}pill-safe{% endif %}">
+                    {{ row.label }}
+                  </span>
+                </td>
+                <td style="color:var(--text-secondary);">{{ row.catatan }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="14" style="text-align:center; color:var(--text-muted); padding:24px;">Belum ada data log.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Model Card & Etika agar tetap bisa dibuka dari halaman /riwayat -->
+  <div class="modal-backdrop" id="ethicsModal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2>🛡️ Model Card &amp; Kebijakan Etika Kelompok 1</h2>
+        <button type="button" class="btn-chip" onclick="closeModal()">✕ Tutup</button>
+      </div>
+      <div style="font-size:0.88rem; line-height:1.6; color:var(--text-secondary);">
+        <p><strong style="color:var(--text-primary);">Tujuan Penggunaan:</strong> Membantu petugas sirkulasi mengirim pengingat lebih awal kepada anggota yang berisiko terlambat mengembalikan buku.</p>
+        <div class="alert-error" style="margin:12px 0;">
+          <strong>LARANGAN KERAS:</strong> Skor risiko dilarang digunakan untuk denda otomatis, pemblokiran akun, atau evaluasi kedisiplinan anggota.
+        </div>
+        <p><strong style="color:var(--text-primary);">Privasi:</strong> Kolom <code>id_anggota</code> dipseudonimkan dengan HMAC-SHA256 + salt rahasia sebelum dicatat ke SQLite.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function initTheme() {
+      if (localStorage.getItem('libraryai_theme') === 'light') {
+        document.body.classList.add('theme-light');
+        document.getElementById('themeToggle').textContent = '🌙 Gelap';
+      }
+    })();
+
+    function openSidebar() {
+      document.getElementById('appSidebar').classList.add('open');
+      document.getElementById('sidebarBackdrop').classList.add('open');
+    }
+    function closeSidebar() {
+      document.getElementById('appSidebar').classList.remove('open');
+      document.getElementById('sidebarBackdrop').classList.remove('open');
+    }
+    function toggleTheme() {
+      const isLight = document.body.classList.toggle('theme-light');
+      localStorage.setItem('libraryai_theme', isLight ? 'light' : 'dark');
+      document.getElementById('themeToggle').textContent = isLight ? '🌙 Gelap' : '☀️ Terang';
+    }
+    function filterHistory() {
+      const q = (document.getElementById('logSearch').value || '').toLowerCase();
+      const flt = document.getElementById('logFilter').value;
+      document.querySelectorAll('#historyTable tbody tr').forEach(tr => {
+        const lbl = tr.getAttribute('data-label') || '';
+        const text = tr.innerText.toLowerCase();
+        tr.style.display = ((!q || text.includes(q)) && (flt === 'all' || lbl === flt)) ? '' : 'none';
+      });
+    }
+    function openModal() { document.getElementById('ethicsModal').classList.add('open'); }
+    function closeModal() { document.getElementById('ethicsModal').classList.remove('open'); }
+  </script>
+</body>
+</html>

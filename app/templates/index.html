@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Viewport responsif agar tampilan rapi di HP, Tablet, Laptop, dan Desktop -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LibraryAI Command Center — Prediksi Keterlambatan Buku UNP</title>
+  <!-- Favicon SVG inline agar tidak memunculkan 404 pada console browser -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='white' font-size='16' font-family='sans-serif' font-weight='bold'%3EAI%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}" />
+</head>
+<body>
+  <!-- Backdrop gelap untuk menutup laci sidebar di HP & Tablet -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+
+  <!-- =======================================================================
+       SIDEBAR NAVIGASI KIRI (Persistent di Desktop, Slide-Out Drawer di HP/Tab)
+       ======================================================================= -->
+  <aside class="sidebar" id="appSidebar">
+    <div>
+      <div class="brand-lockup">
+        <div class="brand-badge">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            <circle cx="12" cy="10" r="2.2"></circle>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h2>LibraryAI</h2>
+          <span>KELOMPOK 1 · {{ model_info.version }}</span>
+        </div>
+        <!-- Tombol tutup drawer khusus layar HP & Tablet -->
+        <button type="button" class="sidebar-close-btn" onclick="closeSidebar()" aria-label="Tutup Menu">✕</button>
+      </div>
+
+      <div class="nav-section-label">Workspace</div>
+      <a class="nav-item active" data-nav="command-center" href="/#command-center" onclick="setActiveNav(this)">
+        <span>⚡</span> Command Center
+      </a>
+      <a class="nav-item" data-nav="prediksi-engine" href="/#prediksi-engine" onclick="setActiveNav(this)">
+        <span>🎯</span> Prediksi Risiko
+      </a>
+      <a class="nav-item" data-nav="analitik-fairness" href="/#analitik-fairness" onclick="setActiveNav(this)">
+        <span>📊</span> Analitik &amp; Fairness
+      </a>
+      <a class="nav-item" data-nav="riwayat-log" href="/#riwayat-log" onclick="setActiveNav(this)">
+        <span>🧾</span> Log Terbaru ({{ history|length }})
+      </a>
+      <a class="nav-item" href="/riwayat">
+        <span>🗄️</span> Halaman Riwayat ({{ db_stats.total }})
+      </a>
+
+      <div class="nav-section-label">Tata Kelola AI</div>
+      <button type="button" class="nav-item" onclick="openModal(); closeSidebar();">
+        <span>🛡️</span> Model Card &amp; Etika
+      </button>
+      <a class="nav-item" href="/riwayat?format=json" target="_blank">
+        <span>🔗</span> JSON API Endpoint
+      </a>
+    </div>
+
+    <!-- Kotak status kesehatan model AI di bagian bawah sidebar -->
+    <div class="sidebar-model-box">
+      <div class="led-row">
+        <span class="led-dot"></span>
+        <span>PIPELINE AKTIF</span>
+      </div>
+      <div class="mini-kv"><span>Model</span><strong>{{ model_info.name }}</strong></div>
+      <div class="mini-kv"><span>Threshold</span><strong>{{ model_info.threshold }}</strong></div>
+      <div class="mini-kv"><span>Recall Uji</span><strong>{{ "%.1f"|format((model_info.test_metrics.get('recall', 0.76)) * 100) }}%</strong></div>
+      <div class="mini-kv"><span>F1 Uji</span><strong>{{ model_info.test_metrics.get('f1', 0.5534) }}</strong></div>
+      <div class="mini-kv"><span>Privasi</span><strong>HMAC-SHA256</strong></div>
+    </div>
+  </aside>
+
+  <!-- =======================================================================
+       AREA KONTEN UTAMA
+       ======================================================================= -->
+  <div class="workspace">
+    <!-- Topbar sticky dengan tombol hamburger (HP/Tab), status LED, preset, dan tema -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="menu-toggle-btn" onclick="openSidebar()" aria-label="Buka Menu">
+          ☰ Menu
+        </button>
+        <div class="status-chip">
+          <span class="led-dot"></span>
+          <span>ML Online <span class="status-detail">· ColumnTransformer Anti-Leakage</span></span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn-chip" onclick="fillPreset('risk')">🔥 Berisiko</button>
+        <button type="button" class="btn-chip" onclick="fillPreset('ontime')">✅ Tepat Waktu</button>
+        <button type="button" class="btn-chip" onclick="fillPreset('new')">🆕 Baru (0)</button>
+        <button type="button" class="btn-chip" id="themeToggle" onclick="toggleTheme()">☀️ Terang</button>
+        <a href="/riwayat" class="btn-chip">📜 /riwayat</a>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- 1. HERO EXECUTIVE BANNER -->
+      <section class="hero-banner" id="command-center">
+        <div>
+          <div class="hero-kicker">UNP S1 Informatika · Artificial Intelligence PjBL</div>
+          <h1>Sistem Prediksi Dini Keterlambatan Buku Perpustakaan</h1>
+          <p class="hero-sub">
+            Dasbor cerdas petugas sirkulasi untuk mendeteksi transaksi berisiko sejak peminjaman dicatat,
+            mengaktifkan pengingat lebih awal secara adil, dan menjaga ketersediaan koleksi populer.
+          </p>
+          <div class="hero-stats-inline">
+            <div class="hero-stat-pill">
+              <span class="hero-stat-val">{{ db_stats.total }}</span>
+              <span class="hero-stat-label">Total Log Prediksi</span>
+            </div>
+            <div class="hero-stat-pill">
+              <span class="hero-stat-val" style="color: #fda4af;">{{ db_stats.total_berisiko }}</span>
+              <span class="hero-stat-label">Terdeteksi Berisiko</span>
+            </div>
+            <div class="hero-stat-pill">
+              <span class="hero-stat-val" style="color: #22d3ee;">{{ db_stats.total_terkirim }}</span>
+              <span class="hero-stat-label">Pengingat Terkirim</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-ethics-note">
+          <strong>⚠️ Prinsip Etika &amp; Privasi (Modul 9):</strong><br/>
+          Skor risiko <strong>hanya untuk pengingat lebih awal</strong> — dilarang keras digunakan untuk denda otomatis,
+          pemblokiran hak pinjam, atau sanksi kedisiplinan. Seluruh <code>id_anggota</code> otomatis dipseudonimkan dengan salt rahasia sebelum dicatat ke SQLite.
+        </div>
+      </section>
+
+      <!-- 2. EMPAT KARTU KPI DENGAN MINI SPARKLINE -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-title">Recall Data Uji</span>
+            <span class="kpi-delta delta-green">Sangat Baik ≥ 75%</span>
+          </div>
+          <div class="kpi-value">{{ "%.1f"|format((model_info.test_metrics.get('recall', 0.76)) * 100) }}%</div>
+          <div class="kpi-sub">57 dari 75 transaksi telat tertangkap (t*={{ model_info.threshold }})</div>
+          <svg width="100%" height="24" viewBox="0 0 200 24" style="margin-top:8px;">
+            <polyline fill="none" stroke="#10b981" stroke-width="2.2" points="0,20 35,18 70,14 105,15 140,8 175,6 200,3"/>
+          </svg>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-title">F1-Score Uji</span>
+            <span class="kpi-delta delta-cyan">Baik ≥ 0.55</span>
+          </div>
+          <div class="kpi-value">{{ "%.4f"|format(model_info.test_metrics.get('f1', 0.5534)) }}</div>
+          <div class="kpi-sub">Naik dari 0.521 (LogReg awal) &amp; 0.000 (Baseline)</div>
+          <svg width="100%" height="24" viewBox="0 0 200 24" style="margin-top:8px;">
+            <polyline fill="none" stroke="#22d3ee" stroke-width="2.2" points="0,22 40,17 80,14 120,11 160,8 200,5"/>
+          </svg>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-title">ROC-AUC Score</span>
+            <span class="kpi-delta delta-indigo">Prec {{ "%.3f"|format(model_info.test_metrics.get('precision', 0.4351)) }}</span>
+          </div>
+          <div class="kpi-value">{{ "%.4f"|format(model_info.test_metrics.get('roc_auc', 0.7274)) }}</div>
+          <div class="kpi-sub">Evaluasi 1 kali pada 240 data uji terisolasi</div>
+          <svg width="100%" height="24" viewBox="0 0 200 24" style="margin-top:8px;">
+            <polyline fill="none" stroke="#8b5cf6" stroke-width="2.2" points="0,19 40,16 85,13 130,10 165,6 200,4"/>
+          </svg>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-title">Uji Aplikasi</span>
+            <span class="kpi-delta delta-green">100% Lulus</span>
+          </div>
+          <div class="kpi-value">6 / 6</div>
+          <div class="kpi-sub">Validasi HTTP 400, kategori baru &amp; log SQLite</div>
+          <svg width="100%" height="24" viewBox="0 0 200 24" style="margin-top:8px;">
+            <rect x="6" y="10" width="22" height="12" rx="3" fill="#10b981"/>
+            <rect x="38" y="8" width="22" height="14" rx="3" fill="#10b981"/>
+            <rect x="70" y="6" width="22" height="16" rx="3" fill="#10b981"/>
+            <rect x="102" y="4" width="22" height="18" rx="3" fill="#10b981"/>
+            <rect x="134" y="4" width="22" height="18" rx="3" fill="#10b981"/>
+            <rect x="166" y="2" width="22" height="20" rx="3" fill="#22d3ee"/>
+          </svg>
+        </div>
+      </section>
+
+      <!-- 3. BENTO UTAMA: FORM INPUT & HASIL GAUGE PREDIKSI -->
+      <section class="bento-main" id="prediksi-engine">
+        <!-- Kartu Kiri: Form Transaksi Peminjaman -->
+        <div class="card">
+          <div class="card-header">
+            <h2>1. Form Transaksi Peminjaman (POST /predict)</h2>
+            <span class="card-badge">Input Tervalidasi</span>
+          </div>
+
+          <!-- Tampilkan pesan error jika validasi server mengembalikan HTTP 400 -->
+          {% if errors %}
+          <div class="alert-error">
+            <strong>Input Ditolak (HTTP 400):</strong>
+            <ul style="margin:6px 0 0 18px; padding:0;">
+              {% for err in errors %}
+              <li>{{ err }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+
+          <form method="POST" action="/predict" id="predictForm">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="id_anggota">ID Anggota <span>Otomatis Pseudonim</span></label>
+                <input class="well-input" type="text" id="id_anggota" name="id_anggota"
+                       placeholder="Contoh: A10501" value="{{ form_data.get('id_anggota', 'A10501') }}" />
+              </div>
+
+              <div class="form-group">
+                <label for="nama_anggota">Nama Anggota <span>Untuk meja petugas</span></label>
+                <input class="well-input" type="text" id="nama_anggota" name="nama_anggota"
+                       placeholder="Contoh: Rizky Pratama" value="{{ form_data.get('nama_anggota', 'Rizky Pratama') }}" />
+              </div>
+
+              <div class="form-group full">
+                <label for="akhir_semester">Periode Akademik</label>
+                <select class="well-input" id="akhir_semester" name="akhir_semester">
+                  <option value="0" {% if form_data.get('akhir_semester', '0') in ['0', 0] %}selected{% endif %}>Masa Kuliah Normal (0)</option>
+                  <option value="1" {% if form_data.get('akhir_semester') in ['1', 1] %}selected{% endif %}>Menjelang Akhir Semester / UAS (1)</option>
+                </select>
+              </div>
+
+              <!-- Pill pilihan Jenis Anggota yang otomatis menyinkronkan batas_hari -->
+              <div class="form-group full">
+                <label>Jenis Anggota <span>Memengaruhi batas pinjam &amp; audit fairness</span></label>
+                <input type="hidden" id="jenis_anggota" name="jenis_anggota" value="{{ form_data.get('jenis_anggota', 'mahasiswa') }}" />
+                <div class="segmented-group" id="segJenis">
+                  {% set cur_jenis = form_data.get('jenis_anggota', 'mahasiswa') %}
+                  <button type="button" class="seg-btn {% if cur_jenis == 'mahasiswa' %}active{% endif %}" onclick="selectJenis('mahasiswa', this)">🎓 Mahasiswa (7 hr)</button>
+                  <button type="button" class="seg-btn {% if cur_jenis == 'dosen' %}active{% endif %}" onclick="selectJenis('dosen', this)">👨‍🏫 Dosen (14 hr)</button>
+                  <button type="button" class="seg-btn {% if cur_jenis == 'staf' %}active{% endif %}" onclick="selectJenis('staf', this)">🏛️ Staf (14 hr)</button>
+                </div>
+              </div>
+
+              <!-- Pill pilihan Kategori Buku + Input bebas agar mendukung kategori baru (mis. "majalah") -->
+              <div class="form-group full">
+                <label for="kategori_buku">Kategori Buku <span>Klik pill atau ketik kategori baru</span></label>
+                <div class="segmented-group" style="margin-bottom:8px;" id="segKat">
+                  {% set cur_kat = form_data.get('kategori_buku', 'teks') %}
+                  <button type="button" class="seg-btn" data-kat="teks" onclick="selectKategori('teks', this)">📘 Teks</button>
+                  <button type="button" class="seg-btn" data-kat="referensi" onclick="selectKategori('referensi', this)">📚 Referensi</button>
+                  <button type="button" class="seg-btn" data-kat="fiksi" onclick="selectKategori('fiksi', this)">📖 Fiksi</button>
+                  <button type="button" class="seg-btn" data-kat="jurnal" onclick="selectKategori('jurnal', this)">📑 Jurnal</button>
+                </div>
+                <input class="well-input" type="text" id="kategori_buku" name="kategori_buku"
+                       value="{{ cur_kat }}" placeholder="teks / referensi / fiksi / jurnal / majalah" oninput="syncKategoriPills()" />
+              </div>
+
+              <div class="form-group">
+                <label for="jumlah_buku">Jumlah Buku (1–5)</label>
+                <input class="well-input" type="number" id="jumlah_buku" name="jumlah_buku"
+                       value="{{ form_data.get('jumlah_buku', '3') }}" />
+              </div>
+
+              <div class="form-group">
+                <label for="batas_hari">Batas Pinjam (Hari)</label>
+                <input class="well-input" type="number" id="batas_hari" name="batas_hari"
+                       value="{{ form_data.get('batas_hari', '7') }}" />
+              </div>
+
+              <div class="form-group">
+                <label for="riwayat_pinjam">Riwayat Pinjam</label>
+                <input class="well-input" type="number" id="riwayat_pinjam" name="riwayat_pinjam"
+                       value="{{ form_data.get('riwayat_pinjam', '10') }}" oninput="updateLiveRatio()" />
+              </div>
+
+              <div class="form-group">
+                <label for="riwayat_telat">
+                  Riwayat Telat
+                  <span class="live-ratio-pill" id="liveRatioLabel">rasio: 0.20</span>
+                </label>
+                <input class="well-input" type="number" id="riwayat_telat" name="riwayat_telat"
+                       value="{{ form_data.get('riwayat_telat', '2') }}" oninput="updateLiveRatio()" />
+              </div>
+
+              <div class="form-group full">
+                <label for="jarak_km">Jarak Tempat Tinggal ke Kampus (km)</label>
+                <input class="well-input" type="number" step="0.1" id="jarak_km" name="jarak_km"
+                       value="{{ form_data.get('jarak_km', '6.5') }}" />
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button type="submit" class="btn-primary-glow">⚡ Hitung Risiko &amp; Simpan ke Log</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Kartu Kanan: Gauge Probabilitas, Kontribusi Fitur & Tombol Kirim Pengingat -->
+        <div class="card" id="hasil-prediksi">
+          <div class="card-header">
+            <h2>2. Skor Risiko &amp; Aksi Petugas</h2>
+            <span class="card-badge">Threshold {{ model_info.threshold }}</span>
+          </div>
+
+          {% if result %}
+            {% set prob_pct = (result.probabilitas * 100)|round(1) %}
+            {% set is_late = result.prediksi == 1 %}
+            {% set arc_len = 408.4 %}
+            {% set dash_offset = arc_len * (1 - result.probabilitas) %}
+
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <span class="status-pill {% if is_late %}pill-late{% else %}pill-safe{% endif %}">
+                <span class="led-dot" style="background: {% if is_late %}#f43f5e{% else %}#10b981{% endif %}; box-shadow:none;"></span>
+                {{ result.label }}
+              </span>
+              <span class="card-badge">Log #{{ result.log_id }} · {{ result.nama_anggota }} (<code>{{ result.id_anggota_pseudonim }}</code>)</span>
+            </div>
+
+            <!-- Gauge SVG 270 derajat yang bergerak sesuai probabilitas -->
+            <div class="gauge-wrap">
+              <svg class="gauge-svg" viewBox="0 0 200 135">
+                <path class="gauge-track" d="M 28 115 A 78 78 0 1 1 172 115" stroke-dasharray="408.4"/>
+                <path class="gauge-arc" id="riskArc"
+                      d="M 28 115 A 78 78 0 1 1 172 115"
+                      stroke="{% if is_late %}#f43f5e{% else %}#10b981{% endif %}"
+                      stroke-dasharray="408.4"
+                      stroke-dashoffset="{{ dash_offset|round(1) }}" />
+                <text x="100" y="84" text-anchor="middle" fill="currentColor" font-family="var(--font-mono)" font-size="28" font-weight="800">{{ prob_pct }}%</text>
+                <text x="100" y="106" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-weight="600">PROBABILITAS TERLAMBAT</text>
+              </svg>
+              <div style="font-size:0.84rem; color:var(--text-secondary); text-align:center;">
+                {{ result.rekomendasi_petugas }}
+              </div>
+              {% if result.catatan_input != 'Normal' %}
+              <div style="margin-top:6px;" class="status-pill pill-sent">{{ result.catatan_input }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Rincian kontribusi fitur pada transaksi ini -->
+            {% if result.faktor_kontribusi %}
+            <div style="margin-top:6px; padding-top:12px; border-top:1px solid var(--border-subtle);">
+              <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-secondary); margin-bottom:8px;">
+                Faktor Pendorong Prediksi Transaksi Ini
+              </div>
+              <div class="contrib-list">
+                {% for f in result.faktor_kontribusi %}
+                {% set pct_w = [[(f.impact|abs * 85)|round(0), 10]|max, 100]|min %}
+                <div class="contrib-row">
+                  <span style="color:var(--text-primary); overflow:hidden; text-overflow:ellipsis;">{{ f.feature }}</span>
+                  <div class="contrib-bar-bg">
+                    <div class="contrib-bar-fill" style="width: {{ pct_w }}%; background: {% if f.impact > 0 %}#f43f5e{% else %}#10b981{% endif %};"></div>
+                  </div>
+                  <span style="font-family:var(--font-mono); text-align:right; color:{% if f.impact > 0 %}#fb7185{% else %}#34d399{% endif %};">
+                    {{ "%+.2f"|format(f.impact) }}
+                  </span>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+            {% endif %}
+
+            <!-- Tombol kirim pengingat aktif hanya saat transaksi diprediksi terlambat -->
+            {% if result.tombol_pengingat_aktif %}
+              <button type="button" class="btn-remind-glow" id="btnRemind" onclick="kirimPengingat({{ result.log_id }}, this)">
+                📩 Kirim Pengingat Lebih Awal
+              </button>
+              <div id="remindStatus" style="margin-top:8px; font-size:0.84rem; font-weight:600; text-align:center;"></div>
+            {% else %}
+              <button type="button" class="btn-remind-glow" disabled>
+                Tombol Pengingat Nonaktif (Risiko Rendah)
+              </button>
+            {% endif %}
+          {% else %}
+            <div class="gauge-wrap" style="padding: 28px 0;">
+              <svg class="gauge-svg" viewBox="0 0 200 135">
+                <path class="gauge-track" d="M 28 115 A 78 78 0 1 1 172 115"/>
+                <text x="100" y="84" text-anchor="middle" fill="#64748b" font-family="var(--font-mono)" font-size="24" font-weight="800">--.-%</text>
+                <text x="100" y="106" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="600">MENUNGGU INPUT TRANSAKSI</text>
+              </svg>
+              <p style="color:var(--text-secondary); font-size:0.86rem; text-align:center; max-width:320px; margin:8px 0 0;">
+                Isi detail transaksi di sebelah kiri atau pilih salah satu <strong>Preset Demo</strong> di bilah atas untuk melihat skor risiko secara real-time.
+              </p>
+            </div>
+          {% endif %}
+        </div>
+      </section>
+
+      <!-- 4. ANALITIK MODEL & AUDIT FAIRNESS -->
+      {% if eval_summary %}
+      <section class="bento-analytics" id="analitik-fairness">
+        <div class="card">
+          <div class="card-header">
+            <h2>Perbandingan Model (5-Fold CV &amp; Data Uji)</h2>
+            <span class="card-badge">F1-Score &amp; Recall</span>
+          </div>
+          {% set init = eval_summary.get('initial_cv_4_models', {}) %}
+          {% set opt_test = eval_summary.get('test_metrics', {}).get('threshold_optimal', {}) %}
+          <div class="bar-row">
+            <span>Baseline (CV)</span>
+            <div class="bar-track"><div class="bar-fill" style="width: 2%; background:#64748b;"></div></div>
+            <span style="font-family:var(--font-mono);">0.000</span>
+          </div>
+          <div class="bar-row">
+            <span>MLP (CV)</span>
+            <div class="bar-track"><div class="bar-fill" style="width: 34.6%;"></div></div>
+            <span style="font-family:var(--font-mono);">{{ "%.3f"|format(init.get('MLP', {}).get('f1', 0.346)) }}</span>
+          </div>
+          <div class="bar-row">
+            <span>RandomForest</span>
+            <div class="bar-track"><div class="bar-fill" style="width: 41.4%;"></div></div>
+            <span style="font-family:var(--font-mono);">{{ "%.3f"|format(init.get('RandomForest', {}).get('f1', 0.414)) }}</span>
+          </div>
+          <div class="bar-row">
+            <span>LogReg Awal</span>
+            <div class="bar-track"><div class="bar-fill" style="width: 52.1%;"></div></div>
+            <span style="font-family:var(--font-mono);">{{ "%.3f"|format(init.get('LogReg', {}).get('f1', 0.521)) }}</span>
+          </div>
+          <div class="bar-row">
+            <strong style="color:var(--cyan);">LogReg Tuned</strong>
+            <div class="bar-track"><div class="bar-fill" style="width: {{ (opt_test.get('f1', 0.5534) * 100)|round(1) }}%; background: linear-gradient(90deg, #10b981, #22d3ee);"></div></div>
+            <strong style="font-family:var(--font-mono); color:var(--cyan);">{{ "%.3f"|format(opt_test.get('f1', 0.5534)) }}</strong>
+          </div>
+          <div style="font-size:0.78rem; color:var(--text-secondary); margin-top:10px;">
+            Optimasi threshold <code>t*=0,44</code> via <code>cross_val_predict</code> menaikkan Recall dari 0,632 menjadi <strong>0,760</strong> pada data uji.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Audit Fairness &amp; Ablasi jarak_km</h2>
+            <span class="card-badge">Mahasiswa · Dosen · Staf</span>
+          </div>
+          {% for row in eval_summary.get('fairness_audit', {}).get('oof_train', {}).get('by_jenis_anggota', []) %}
+          <div class="bar-row">
+            <span style="text-transform:capitalize;">{{ row.jenis_anggota }} (R)</span>
+            <div class="bar-track"><div class="bar-fill" style="width: {{ (row.recall * 100)|round(1) }}%; background: linear-gradient(90deg, #8b5cf6, #ec4899);"></div></div>
+            <span style="font-family:var(--font-mono);">{{ "%.3f"|format(row.recall) }}</span>
+          </div>
+          {% endfor %}
+          {% set abl = eval_summary.get('ablation_jarak_km', {}) %}
+          <div style="margin-top:12px; padding:10px 12px; border-radius:10px; background:var(--bg-well); border:1px solid var(--border-subtle); font-size:0.79rem; color:var(--text-secondary);">
+            <strong>Temuan Ablasi Etika:</strong> Menghapus fitur <code>jarak_km</code> menjaga F1 Uji di
+            <strong>{{ abl.get('tanpa_jarak_km', {}).get('test_f1', 0.549) }}</strong> sekaligus menurunkan selisih recall data uji dari
+            <code>{{ abl.get('dengan_jarak_km', {}).get('test_selisih_recall', 0.2761) }}</code> menjadi
+            <strong style="color:var(--emerald);">{{ abl.get('tanpa_jarak_km', {}).get('test_selisih_recall', 0.0037) }}</strong> (Sangat Baik ≤ 0,10).
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+      <!-- 5. TABEL LOG 20 PREDIKSI TERAKHIR (SQLite) -->
+      <section class="card" id="riwayat-log">
+        <div class="table-toolbar">
+          <div>
+            <h2 style="margin:0; font-size:1.05rem;">Log 20 Prediksi Terakhir (SQLite)</h2>
+            <span style="font-size:0.78rem; color:var(--text-muted);">ID anggota disimpan dalam bentuk pseudonim HMAC-SHA256</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%; max-width:420px;">
+            <input class="well-input" type="text" id="logSearch" placeholder="Cari ID, anggota, kategori..."
+                   style="padding:7px 12px; font-size:0.82rem; flex:1 1 160px;" oninput="filterHistory()" />
+            <select class="well-input" id="logFilter" style="padding:7px 10px; font-size:0.82rem; flex:0 1 160px;" onchange="filterHistory()">
+              <option value="all">Semua Status</option>
+              <option value="terlambat">Hanya Terlambat</option>
+              <option value="tidak terlambat">Hanya Tepat Waktu</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table id="historyTable">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Waktu</th>
+                <th>Nama Anggota</th>
+                <th>ID Pseudonim</th>
+                <th>Jenis</th>
+                <th>Kategori</th>
+                <th>Pinjam/Telat</th>
+                <th>Probabilitas</th>
+                <th>Status</th>
+                <th>Aksi Pengingat</th>
+                <th>Catatan</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in history %}
+              <tr data-label="{{ row.label }}">
+                <td style="font-family:var(--font-mono);">#{{ row.id }}</td>
+                <td style="color:var(--text-secondary);">{{ row.waktu }}</td>
+                <td style="font-weight:600; color:var(--text-primary);">{{ row.nama_anggota }}</td>
+                <td><code>{{ row.id_anggota_pseudonim }}</code></td>
+                <td style="text-transform:capitalize;">{{ row.jenis_anggota }}</td>
+                <td>{{ row.kategori_buku }}</td>
+                <td style="font-family:var(--font-mono);">{{ row.riwayat_telat }} / {{ row.riwayat_pinjam }}</td>
+                <td>
+                  <div class="prob-cell">
+                    <div class="prob-mini-bar">
+                      <div class="prob-mini-fill" style="width:{{ (row.probabilitas * 100)|round(0) }}%; background:{% if row.prediksi_kode == 1 %}#f43f5e{% else %}#10b981{% endif %};"></div>
+                    </div>
+                    <span>{{ "%.1f"|format(row.probabilitas * 100) }}%</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="status-pill {% if row.prediksi_kode == 1 %}pill-late{% else %}pill-safe{% endif %}">
+                    {{ row.label }}
+                  </span>
+                </td>
+                <td>
+                  {% if row.pengingat_dikirim == 1 %}
+                    <span class="status-pill pill-sent">✓ Terkirim</span>
+                  {% elif row.tombol_pengingat_aktif == 1 %}
+                    <button type="button" class="btn-chip" style="border-color:rgba(244,63,94,0.45); color:#fb7185;"
+                            onclick="kirimPengingat({{ row.id }}, this, true)">
+                      📩 Kirim
+                    </button>
+                  {% else %}
+                    <span style="color:var(--text-muted);">—</span>
+                  {% endif %}
+                </td>
+                <td style="color:var(--text-secondary);">{{ row.catatan }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="11" style="text-align:center; color:var(--text-muted); padding:24px;">Belum ada riwayat prediksi di SQLite.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL POP-UP: MODEL CARD & KEBIJAKAN ETIKA -->
+  <div class="modal-backdrop" id="ethicsModal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2>🛡️ Model Card &amp; Kebijakan Etika Kelompok 1</h2>
+        <button type="button" class="btn-chip" onclick="closeModal()">✕ Tutup</button>
+      </div>
+      <div style="font-size:0.88rem; line-height:1.6; color:var(--text-secondary);">
+        <p><strong style="color:var(--text-primary);">Model:</strong> {{ model_info.name }} ({{ model_info.version }}) dengan <code>ColumnTransformer</code> (<code>OneHotEncoder</code> + <code>StandardScaler</code>) dan threshold <code>{{ model_info.threshold }}</code>.</p>
+        <p><strong style="color:var(--text-primary);">Tujuan Penggunaan:</strong> Membantu petugas sirkulasi mengirim pengingat lebih awal kepada anggota yang berisiko terlambat mengembalikan buku.</p>
+        <div class="alert-error" style="margin:12px 0;">
+          <strong>LARANGAN KERAS:</strong> Skor risiko dilarang digunakan untuk menjatuhkan denda otomatis, pemblokiran akun, atau evaluasi kedisiplinan anggota.
+        </div>
+        <p><strong style="color:var(--text-primary);">Privasi:</strong> Kolom <code>id_anggota</code> dipseudonimkan dengan HMAC-SHA256 + salt rahasia dan tidak dimasukkan sebagai fitur pelatihan maupun inferensi.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastMsg"></div>
+
+  <!-- =======================================================================
+       SCRIPT INTERAKTIF DASHBOARD
+       ======================================================================= -->
+  <script>
+    // Inisialisasi tema, rasio langsung, dan sinkronisasi pill kategori saat halaman dimuat
+    (function initDashboard() {
+      const saved = localStorage.getItem('libraryai_theme');
+      if (saved === 'light') {
+        document.body.classList.add('theme-light');
+        document.getElementById('themeToggle').textContent = '🌙 Gelap';
+      }
+      updateLiveRatio();
+      syncKategoriPills();
+
+      // Jika halaman dirender setelah POST /predict (ada hasil atau error), gulir rapi ke hasil
+      {% if result or errors %}
+      const targetEl = document.getElementById('hasil-prediksi') || document.getElementById('prediksi-engine');
+      if (targetEl) {
+        setTimeout(() => targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+      }
+      {% endif %}
+    })();
+
+    // Buka & tutup laci sidebar pada tampilan HP / Tablet (<= 1080px)
+    function openSidebar() {
+      document.getElementById('appSidebar').classList.add('open');
+      document.getElementById('sidebarBackdrop').classList.add('open');
+    }
+
+    function closeSidebar() {
+      document.getElementById('appSidebar').classList.remove('open');
+      document.getElementById('sidebarBackdrop').classList.remove('open');
+    }
+
+    // Tandai menu sidebar yang sedang aktif & tutup drawer otomatis di HP/Tablet
+    function setActiveNav(el) {
+      document.querySelectorAll('.sidebar .nav-item[data-nav]').forEach(item => item.classList.remove('active'));
+      if (el) el.classList.add('active');
+      if (window.innerWidth <= 1080) closeSidebar();
+    }
+
+    // ScrollSpy ringan agar highlight menu sidebar mengikuti bagian yang sedang dilihat
+    window.addEventListener('scroll', () => {
+      const sections = ['command-center', 'prediksi-engine', 'analitik-fairness', 'riwayat-log'];
+      let current = sections[0];
+      for (const id of sections) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 140) current = id;
+      }
+      document.querySelectorAll('.sidebar .nav-item[data-nav]').forEach(item => {
+        item.classList.toggle('active', item.getAttribute('data-nav') === current);
+      });
+    }, { passive: true });
+
+    // Ubah tema Gelap / Terang dan simpan ke localStorage
+    function toggleTheme() {
+      const isLight = document.body.classList.toggle('theme-light');
+      localStorage.setItem('libraryai_theme', isLight ? 'light' : 'dark');
+      document.getElementById('themeToggle').textContent = isLight ? '🌙 Gelap' : '☀️ Terang';
+    }
+
+    // Pilih jenis anggota & sesuaikan batas_hari otomatis (7 hari mahasiswa, 14 hari dosen/staf)
+    function selectJenis(val, btn) {
+      document.getElementById('jenis_anggota').value = val;
+      document.querySelectorAll('#segJenis .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('batas_hari').value = (val === 'mahasiswa') ? 7 : 14;
+    }
+
+    // Pilih kategori buku lewat pill & sinkronkan dengan input teks
+    function selectKategori(val, btn) {
+      document.getElementById('kategori_buku').value = val;
+      document.querySelectorAll('#segKat .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    // Sinkronkan highlight pill kategori saat petugas mengetik manual (termasuk kategori baru spt "majalah")
+    function syncKategoriPills() {
+      const val = (document.getElementById('kategori_buku').value || '').trim().toLowerCase();
+      document.querySelectorAll('#segKat .seg-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-kat') === val);
+      });
+    }
+
+    // Hitung rasio_telat pratinjau secara real-time tanpa error pembagian nol
+    function updateLiveRatio() {
+      const p = parseFloat(document.getElementById('riwayat_pinjam').value) || 0;
+      const t = parseFloat(document.getElementById('riwayat_telat').value) || 0;
+      const r = p > 0 ? Math.min(1, Math.max(0, t / p)).toFixed(2) : '0.20 (baru)';
+      document.getElementById('liveRatioLabel').textContent = 'rasio: ' + r;
+    }
+
+    // Isi form cepat untuk demo skenario uji 1, 2, dan 3
+    function fillPreset(mode) {
+      if (mode === 'risk') {
+        document.getElementById('id_anggota').value = 'A10501';
+        document.getElementById('nama_anggota').value = 'Rizky Pratama';
+        selectJenis('mahasiswa', document.querySelectorAll('#segJenis .seg-btn')[0]);
+        selectKategori('teks', document.querySelectorAll('#segKat .seg-btn')[0]);
+        document.getElementById('jumlah_buku').value = 5;
+        document.getElementById('batas_hari').value = 7;
+        document.getElementById('akhir_semester').value = '1';
+        document.getElementById('riwayat_pinjam').value = 10;
+        document.getElementById('riwayat_telat').value = 8;
+        document.getElementById('jarak_km').value = 12.0;
+        showToast('Preset Skenario 1 (Anggota Berisiko) dimuat.');
+      } else if (mode === 'ontime') {
+        document.getElementById('id_anggota').value = 'A10502';
+        document.getElementById('nama_anggota').value = 'Dr. Ahmad Fauzi';
+        selectJenis('dosen', document.querySelectorAll('#segJenis .seg-btn')[1]);
+        selectKategori('referensi', document.querySelectorAll('#segKat .seg-btn')[1]);
+        document.getElementById('jumlah_buku').value = 1;
+        document.getElementById('batas_hari').value = 14;
+        document.getElementById('akhir_semester').value = '0';
+        document.getElementById('riwayat_pinjam').value = 20;
+        document.getElementById('riwayat_telat').value = 0;
+        document.getElementById('jarak_km').value = 3.0;
+        showToast('Preset Skenario 2 (Tepat Waktu) dimuat.');
+      } else if (mode === 'new') {
+        document.getElementById('id_anggota').value = 'A10503';
+        document.getElementById('nama_anggota').value = 'Siti Rahmawati';
+        selectJenis('mahasiswa', document.querySelectorAll('#segJenis .seg-btn')[0]);
+        selectKategori('fiksi', document.querySelectorAll('#segKat .seg-btn')[2]);
+        document.getElementById('jumlah_buku').value = 2;
+        document.getElementById('batas_hari').value = 7;
+        document.getElementById('akhir_semester').value = '0';
+        document.getElementById('riwayat_pinjam').value = 0;
+        document.getElementById('riwayat_telat').value = 0;
+        document.getElementById('jarak_km').value = 5.0;
+        showToast('Preset Skenario 3 (Anggota Baru riwayat=0) dimuat.');
+      }
+      updateLiveRatio();
+    }
+
+    // Kirim permintaan POST asinkron untuk menandai pengingat terkirim pada SQLite
+    async function kirimPengingat(logId, btnEl, isTableBtn = false) {
+      const res = await fetch('/kirim-pengingat/' + logId, { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        if (isTableBtn && btnEl) {
+          btnEl.outerHTML = '<span class="status-pill pill-sent">✓ Terkirim</span>';
+        } else {
+          if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.textContent = '✓ Pengingat Lebih Awal Telah Dijadwalkan';
+          }
+          const st = document.getElementById('remindStatus');
+          if (st) { st.style.color = '#34d399'; st.textContent = data.message; }
+        }
+        showToast('Pengingat log #' + logId + ' berhasil dijadwalkan.');
+      } else {
+        showToast(data.message || 'Gagal mengirim pengingat.');
+      }
+    }
+
+    // Filter baris tabel log SQLite berdasarkan teks dan status
+    function filterHistory() {
+      const q = (document.getElementById('logSearch').value || '').toLowerCase();
+      const flt = document.getElementById('logFilter').value;
+      document.querySelectorAll('#historyTable tbody tr').forEach(tr => {
+        const lbl = tr.getAttribute('data-label') || '';
+        const text = tr.innerText.toLowerCase();
+        const matchQ = !q || text.includes(q);
+        const matchF = flt === 'all' || lbl === flt;
+        tr.style.display = (matchQ && matchF) ? '' : 'none';
+      });
+    }
+
+    function openModal() { document.getElementById('ethicsModal').classList.add('open'); }
+    function closeModal() { document.getElementById('ethicsModal').classList.remove('open'); }
+
+    function showToast(msg) {
+      const t = document.getElementById('toastMsg');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2800);
+    }
+  </script>
+</body>
+</html>

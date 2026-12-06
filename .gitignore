@@ -1,0 +1,14 @@
+# Python & cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Data mentah dengan id_anggota asli (Etika Seksi 9: data asli tidak diunggah)
+data/peminjaman_buku.csv
+
+# Database uji sementara
+tests/test_prediksi_log.db
+app/prediksi_log.db
+
+# File sementara Word
+~$*.docx

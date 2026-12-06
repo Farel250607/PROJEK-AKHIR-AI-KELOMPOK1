@@ -1,0 +1,299 @@
+{
+  "total": 6,
+  "lulus": 6,
+  "scenarios": [
+    {
+      "no": 1,
+      "skenario": "Anggota berisiko",
+      "status_code": 200,
+      "hasil": "label=terlambat, prob=0.947, pengingat_aktif=True",
+      "lulus": true,
+      "detail": {
+        "catatan_etika": "Skor hanya untuk pengingat lebih awal, bukan denda otomatis atau pemblokiran.",
+        "catatan_input": "Normal",
+        "faktor_kontribusi": [
+          {
+            "direction": "naik",
+            "feature": "Rasio Keterlambatan Historis",
+            "impact": 1.3284
+          },
+          {
+            "direction": "naik",
+            "feature": "Periode Akhir Semester (UAS)",
+            "impact": 0.5492
+          },
+          {
+            "direction": "naik",
+            "feature": "Jumlah Buku Dipinjam",
+            "impact": 0.3747
+          },
+          {
+            "direction": "naik",
+            "feature": "Beban Buku per Hari",
+            "impact": 0.2302
+          },
+          {
+            "direction": "naik",
+            "feature": "Total Riwayat Telat",
+            "impact": 0.1557
+          },
+          {
+            "direction": "naik",
+            "feature": "Kategori Buku: Teks",
+            "impact": 0.1202
+          }
+        ],
+        "id_anggota_pseudonim": "USR-F2ABF076A9CD",
+        "input": {
+          "akhir_semester": 1,
+          "batas_hari": 7,
+          "jarak_km": 10.0,
+          "jenis_anggota": "mahasiswa",
+          "jumlah_buku": 5,
+          "kategori_buku": "teks",
+          "rasio_telat_efektif": 0.8,
+          "riwayat_pinjam": 10,
+          "riwayat_telat": 8
+        },
+        "label": "terlambat",
+        "log_id": 1,
+        "model_version": "v1.0",
+        "nama_anggota": "Anggota Perpustakaan",
+        "prediksi": 1,
+        "probabilitas": 0.947,
+        "rekomendasi_petugas": "Berisiko terlambat: aktifkan pengingat lebih awal (H-2/H-1) kepada anggota.",
+        "threshold": 0.44,
+        "tombol_pengingat_aktif": true,
+        "waktu": "2026-12-06 20:18:05"
+      }
+    },
+    {
+      "no": 2,
+      "skenario": "Anggota tepat waktu",
+      "status_code": 200,
+      "hasil": "label=tidak terlambat, prob=0.1213, pengingat_aktif=False",
+      "lulus": true,
+      "detail": {
+        "catatan_etika": "Skor hanya untuk pengingat lebih awal, bukan denda otomatis atau pemblokiran.",
+        "catatan_input": "Normal",
+        "faktor_kontribusi": [
+          {
+            "direction": "turun",
+            "feature": "Rasio Keterlambatan Historis",
+            "impact": -0.5998
+          },
+          {
+            "direction": "turun",
+            "feature": "Jumlah Buku Dipinjam",
+            "impact": -0.3484
+          },
+          {
+            "direction": "turun",
+            "feature": "Jarak Tempat Tinggal (km)",
+            "impact": -0.2921
+          },
+          {
+            "direction": "turun",
+            "feature": "Periode Akhir Semester (UAS)",
+            "impact": -0.2508
+          },
+          {
+            "direction": "turun",
+            "feature": "Beban Buku per Hari",
+            "impact": -0.2017
+          },
+          {
+            "direction": "turun",
+            "feature": "Total Riwayat Telat",
+            "impact": -0.1305
+          }
+        ],
+        "id_anggota_pseudonim": "USR-32AFF8CF4C2D",
+        "input": {
+          "akhir_semester": 0,
+          "batas_hari": 14,
+          "jarak_km": 2.0,
+          "jenis_anggota": "dosen",
+          "jumlah_buku": 1,
+          "kategori_buku": "referensi",
+          "rasio_telat_efektif": 0.0,
+          "riwayat_pinjam": 20,
+          "riwayat_telat": 0
+        },
+        "label": "tidak terlambat",
+        "log_id": 2,
+        "model_version": "v1.0",
+        "nama_anggota": "Anggota Perpustakaan",
+        "prediksi": 0,
+        "probabilitas": 0.1213,
+        "rekomendasi_petugas": "Risiko rendah (tepat waktu): tidak perlu pengingat awal.",
+        "threshold": 0.44,
+        "tombol_pengingat_aktif": false,
+        "waktu": "2026-12-06 20:18:05"
+      }
+    },
+    {
+      "no": 3,
+      "skenario": "Anggota baru (riwayat_pinjam=0)",
+      "status_code": 200,
+      "hasil": "label=tidak terlambat, prob=0.2314, rasio_efektif=0.2",
+      "lulus": true,
+      "detail": {
+        "catatan_etika": "Skor hanya untuk pengingat lebih awal, bukan denda otomatis atau pemblokiran.",
+        "catatan_input": "Normal",
+        "faktor_kontribusi": [
+          {
+            "direction": "turun",
+            "feature": "Rasio Keterlambatan Historis",
+            "impact": -0.5998
+          },
+          {
+            "direction": "naik",
+            "feature": "Status Anggota Baru",
+            "impact": 0.2811
+          },
+          {
+            "direction": "turun",
+            "feature": "Periode Akhir Semester (UAS)",
+            "impact": -0.2508
+          },
+          {
+            "direction": "turun",
+            "feature": "Kategori Buku: Fiksi",
+            "impact": -0.2288
+          },
+          {
+            "direction": "turun",
+            "feature": "Jarak Tempat Tinggal (km)",
+            "impact": -0.1911
+          },
+          {
+            "direction": "naik",
+            "feature": "Total Riwayat Pinjam",
+            "impact": 0.178
+          }
+        ],
+        "id_anggota_pseudonim": "USR-BF919B466303",
+        "input": {
+          "akhir_semester": 0,
+          "batas_hari": 7,
+          "jarak_km": 4.0,
+          "jenis_anggota": "mahasiswa",
+          "jumlah_buku": 2,
+          "kategori_buku": "fiksi",
+          "rasio_telat_efektif": 0.2,
+          "riwayat_pinjam": 0,
+          "riwayat_telat": 0
+        },
+        "label": "tidak terlambat",
+        "log_id": 3,
+        "model_version": "v1.0",
+        "nama_anggota": "Anggota Perpustakaan",
+        "prediksi": 0,
+        "probabilitas": 0.2314,
+        "rekomendasi_petugas": "Risiko rendah (tepat waktu): tidak perlu pengingat awal.",
+        "threshold": 0.44,
+        "tombol_pengingat_aktif": false,
+        "waktu": "2026-12-06 20:18:05"
+      }
+    },
+    {
+      "no": 4,
+      "skenario": "Input tidak valid (jumlah_buku=-2 & jenis_anggota='')",
+      "status_code": "400 & 400",
+      "hasil": "4a=Field 'jumlah_buku' minimal 1 (diterima: -2). | 4b=Field 'jenis_anggota' wajib diisi dan tidak boleh kosong.",
+      "lulus": true,
+      "detail": {
+        "case_negative_book": {
+          "errors": [
+            "Field 'jumlah_buku' minimal 1 (diterima: -2)."
+          ],
+          "status": "error"
+        },
+        "case_empty_member": {
+          "errors": [
+            "Field 'jenis_anggota' wajib diisi dan tidak boleh kosong."
+          ],
+          "status": "error"
+        }
+      }
+    },
+    {
+      "no": 5,
+      "skenario": "Kategori baru (kategori_buku='majalah')",
+      "status_code": 200,
+      "hasil": "label=tidak terlambat, prob=0.3539, catatan=kategori_buku='majalah' (kategori baru)",
+      "lulus": true,
+      "detail": {
+        "catatan_etika": "Skor hanya untuk pengingat lebih awal, bukan denda otomatis atau pemblokiran.",
+        "catatan_input": "kategori_buku='majalah' (kategori baru)",
+        "faktor_kontribusi": [
+          {
+            "direction": "turun",
+            "feature": "Periode Akhir Semester (UAS)",
+            "impact": -0.2508
+          },
+          {
+            "direction": "turun",
+            "feature": "Jumlah Buku Dipinjam",
+            "impact": -0.1676
+          },
+          {
+            "direction": "turun",
+            "feature": "Beban Buku per Hari",
+            "impact": -0.1537
+          },
+          {
+            "direction": "turun",
+            "feature": "Jarak Tempat Tinggal (km)",
+            "impact": -0.1407
+          },
+          {
+            "direction": "naik",
+            "feature": "Total Riwayat Pinjam",
+            "impact": 0.129
+          },
+          {
+            "direction": "naik",
+            "feature": "Jenis Anggota: Staf",
+            "impact": 0.1061
+          }
+        ],
+        "id_anggota_pseudonim": "USR-605DF0B94627",
+        "input": {
+          "akhir_semester": 0,
+          "batas_hari": 14,
+          "jarak_km": 5.0,
+          "jenis_anggota": "staf",
+          "jumlah_buku": 2,
+          "kategori_buku": "majalah",
+          "rasio_telat_efektif": 0.25,
+          "riwayat_pinjam": 4,
+          "riwayat_telat": 1
+        },
+        "label": "tidak terlambat",
+        "log_id": 4,
+        "model_version": "v1.0",
+        "nama_anggota": "Anggota Perpustakaan",
+        "prediksi": 0,
+        "probabilitas": 0.3539,
+        "rekomendasi_petugas": "Risiko rendah (tepat waktu): tidak perlu pengingat awal.",
+        "threshold": 0.44,
+        "tombol_pengingat_aktif": false,
+        "waktu": "2026-12-06 20:18:05"
+      }
+    },
+    {
+      "no": 6,
+      "skenario": "Log tersimpan (5 permintaan berturut-turut)",
+      "status_code": 200,
+      "hasil": "baris_sebelum=4, baris_sesudah=9 (+5)",
+      "lulus": true,
+      "detail": {
+        "before": 4,
+        "after": 9,
+        "latest_log_id": 9
+      }
+    }
+  ]
+}

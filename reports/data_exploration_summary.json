@@ -1,0 +1,178 @@
+{
+  "total_transaksi": 1200,
+  "total_terlambat": 374,
+  "total_tepat_waktu": 826,
+  "proporsi_terlambat": 0.3117,
+  "anggota_baru_riwayat_0": 36,
+  "missing_values": {
+    "id_anggota": 0,
+    "jenis_anggota": 0,
+    "kategori_buku": 0,
+    "jumlah_buku": 0,
+    "batas_hari": 0,
+    "riwayat_pinjam": 0,
+    "riwayat_telat": 0,
+    "akhir_semester": 0,
+    "jarak_km": 0,
+    "terlambat": 0
+  },
+  "contoh_pseudonim": [
+    {
+      "id_anggota": "USR-B450DAC52531",
+      "jenis_anggota": "mahasiswa",
+      "terlambat": 1
+    },
+    {
+      "id_anggota": "USR-F2ABF076A9CD",
+      "jenis_anggota": "staf",
+      "terlambat": 0
+    },
+    {
+      "id_anggota": "USR-32AFF8CF4C2D",
+      "jenis_anggota": "mahasiswa",
+      "terlambat": 0
+    },
+    {
+      "id_anggota": "USR-BF919B466303",
+      "jenis_anggota": "staf",
+      "terlambat": 0
+    },
+    {
+      "id_anggota": "USR-AFBE9E2CB95A",
+      "jenis_anggota": "mahasiswa",
+      "terlambat": 0
+    }
+  ],
+  "by_jenis_anggota": [
+    {
+      "jenis_anggota": "dosen",
+      "jumlah": 150,
+      "terlambat": 34,
+      "proporsi_terlambat": 0.2267
+    },
+    {
+      "jenis_anggota": "mahasiswa",
+      "jumlah": 940,
+      "terlambat": 306,
+      "proporsi_terlambat": 0.3255
+    },
+    {
+      "jenis_anggota": "staf",
+      "jumlah": 110,
+      "terlambat": 34,
+      "proporsi_terlambat": 0.3091
+    }
+  ],
+  "by_kategori_buku": [
+    {
+      "kategori_buku": "fiksi",
+      "jumlah": 210,
+      "terlambat": 51,
+      "proporsi_terlambat": 0.2429
+    },
+    {
+      "kategori_buku": "jurnal",
+      "jumlah": 115,
+      "terlambat": 36,
+      "proporsi_terlambat": 0.313
+    },
+    {
+      "kategori_buku": "referensi",
+      "jumlah": 256,
+      "terlambat": 77,
+      "proporsi_terlambat": 0.3008
+    },
+    {
+      "kategori_buku": "teks",
+      "jumlah": 619,
+      "terlambat": 210,
+      "proporsi_terlambat": 0.3393
+    }
+  ],
+  "by_akhir_semester": [
+    {
+      "akhir_semester": 0,
+      "jumlah": 840,
+      "terlambat": 223,
+      "proporsi_terlambat": 0.2655
+    },
+    {
+      "akhir_semester": 1,
+      "jumlah": 360,
+      "terlambat": 151,
+      "proporsi_terlambat": 0.4194
+    }
+  ],
+  "numeric_stats": {
+    "jumlah_buku": {
+      "count": 1200.0,
+      "mean": 2.952,
+      "std": 1.454,
+      "min": 1.0,
+      "25%": 2.0,
+      "50%": 3.0,
+      "75%": 4.0,
+      "max": 5.0
+    },
+    "batas_hari": {
+      "count": 1200.0,
+      "mean": 8.517,
+      "std": 2.885,
+      "min": 7.0,
+      "25%": 7.0,
+      "50%": 7.0,
+      "75%": 7.0,
+      "max": 14.0
+    },
+    "riwayat_pinjam": {
+      "count": 1200.0,
+      "mean": 14.627,
+      "std": 8.765,
+      "min": 0.0,
+      "25%": 7.0,
+      "50%": 15.0,
+      "75%": 22.0,
+      "max": 29.0
+    },
+    "riwayat_telat": {
+      "count": 1200.0,
+      "mean": 3.588,
+      "std": 3.54,
+      "min": 0.0,
+      "25%": 1.0,
+      "50%": 3.0,
+      "75%": 5.0,
+      "max": 22.0
+    },
+    "akhir_semester": {
+      "count": 1200.0,
+      "mean": 0.3,
+      "std": 0.458,
+      "min": 0.0,
+      "25%": 0.0,
+      "50%": 0.0,
+      "75%": 1.0,
+      "max": 1.0
+    },
+    "jarak_km": {
+      "count": 1200.0,
+      "mean": 7.874,
+      "std": 5.576,
+      "min": 0.3,
+      "25%": 3.8,
+      "50%": 6.6,
+      "75%": 10.5,
+      "max": 39.0
+    },
+    "terlambat": {
+      "count": 1200.0,
+      "mean": 0.312,
+      "std": 0.463,
+      "min": 0.0,
+      "25%": 0.0,
+      "50%": 0.0,
+      "75%": 1.0,
+      "max": 1.0
+    }
+  }
+}

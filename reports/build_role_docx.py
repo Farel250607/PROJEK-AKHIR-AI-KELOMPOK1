@@ -1,7 +1,9 @@
 """
-build_role_docx.py — Menghasilkan TUGAS_DAN_PEMBAGIAN_ROLE.docx yang berisi
-rincian lengkap tugas semua 5 peran (Ketua/PM, Data Engineer, Model Engineer,
-App/Integration Engineer, QA & Ethics Officer) sesuai Panduan Proyek Kelompok 1.
+build_role_docx.py — Menghasilkan TUGAS_DAN_PEMBAGIAN_ROLE.docx dalam format
+Microsoft Word standar (polos, rapi, Times New Roman, tabel tanpa warna) yang
+menjelaskan job desk rinci setiap peran beserta hasil konkret tugasnya
+(termasuk daftar lengkap 5 ide masalah awal oleh PM, hasil EDA Data Engineer,
+hasil CV/tuning Model Engineer, fitur Flask App Engineer, dan 6 skenario QA).
 """
 from pathlib import Path
 from docx import Document
@@ -13,18 +15,10 @@ from docx.shared import Inches, Pt, RGBColor
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 OUT_DOCX = ROOT_DIR / "TUGAS_DAN_PEMBAGIAN_ROLE.docx"
-
-NAVY = RGBColor(0x1E, 0x3A, 0x8A)
-TEAL = RGBColor(0x0F, 0x76, 0x6E)
-SLATE = RGBColor(0x1E, 0x29, 0x3B)
+BLACK = RGBColor(0x00, 0x00, 0x00)
 
 
-def set_cell_shading(cell, fill_hex: str):
-    shading = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{fill_hex}"/>')
-    cell._tc.get_or_add_tcPr().append(shading)
-
-
-def set_cell_margins(cell, top=80, bottom=80, left=110, right=110):
+def set_cell_margins(cell, top=65, bottom=65, left=85, right=85):
     tcPr = cell._tc.get_or_add_tcPr()
     tcMar = OxmlElement("w:tcMar")
     for side, val in [("top", top), ("bottom", bottom), ("left", left), ("right", right)]:
@@ -35,16 +29,16 @@ def set_cell_margins(cell, top=80, bottom=80, left=110, right=110):
     tcPr.append(tcMar)
 
 
-def set_table_borders(table, color="CBD5E1", sz="4"):
+def set_plain_black_borders(table):
     tblPr = table._tbl.tblPr
     borders = parse_xml(
         f'<w:tblBorders {nsdecls("w")}>'
-        f'<w:top w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-        f'<w:bottom w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-        f'<w:left w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-        f'<w:right w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-        f'<w:insideH w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-        f'<w:insideV w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+        f'<w:top w:val="single" w:sz="4" w:space="0" w:color="000000"/>'
+        f'<w:bottom w:val="single" w:sz="4" w:space="0" w:color="000000"/>'
+        f'<w:left w:val="single" w:sz="4" w:space="0" w:color="000000"/>'
+        f'<w:right w:val="single" w:sz="4" w:space="0" w:color="000000"/>'
+        f'<w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/>'
+        f'<w:insideV w:val="single" w:sz="4" w:space="0" w:color="000000"/>'
         f"</w:tblBorders>"
     )
     tblPr.append(borders)
@@ -58,59 +52,74 @@ def set_repeat_header(row):
     row._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
 
 
-def add_h1(doc, text: str):
+def add_title(doc, text: str, size: int = 13, align=WD_ALIGN_PARAGRAPH.CENTER):
     p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(14)
-    p.paragraph_format.space_after = Pt(6)
+    p.alignment = align
+    p.paragraph_format.space_before = Pt(10)
+    p.paragraph_format.space_after = Pt(4)
     p.paragraph_format.keep_with_next = True
-    pPr = p._p.get_or_add_pPr()
-    pBdr = parse_xml(
-        f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="10" w:space="4" w:color="1E3A8A"/></w:pBdr>'
-    )
-    pPr.append(pBdr)
     r = p.add_run(text)
     r.bold = True
-    r.font.name = "Calibri"
-    r.font.size = Pt(13.5)
-    r.font.color.rgb = NAVY
+    r.font.name = "Times New Roman"
+    r.font.size = Pt(size)
+    r.font.color.rgb = BLACK
+    return p
 
 
-def add_body(doc, text: str, bold_prefix: str = ""):
+def add_h2(doc, text: str):
     p = doc.add_paragraph()
-    p.paragraph_format.space_after = Pt(5)
-    p.paragraph_format.line_spacing = 1.15
+    p.paragraph_format.space_before = Pt(10)
+    p.paragraph_format.space_after = Pt(4)
+    p.paragraph_format.keep_with_next = True
+    r = p.add_run(text)
+    r.bold = True
+    r.font.name = "Times New Roman"
+    r.font.size = Pt(12)
+    r.font.color.rgb = BLACK
+    return p
+
+
+def add_para(doc, text: str, bold_prefix: str = "", space_after: int = 5):
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p.paragraph_format.space_after = Pt(space_after)
+    p.paragraph_format.line_spacing = 1.35
     if bold_prefix:
         rb = p.add_run(bold_prefix)
         rb.bold = True
-        rb.font.name = "Calibri"
-        rb.font.size = Pt(10.5)
-        rb.font.color.rgb = SLATE
+        rb.font.name = "Times New Roman"
+        rb.font.size = Pt(11.5)
+        rb.font.color.rgb = BLACK
     r = p.add_run(text)
-    r.font.name = "Calibri"
-    r.font.size = Pt(10.5)
-    r.font.color.rgb = SLATE
+    r.font.name = "Times New Roman"
+    r.font.size = Pt(11.5)
+    r.font.color.rgb = BLACK
+    return p
 
 
-def add_bullet(doc, bold_prefix: str, text: str):
-    p = doc.add_paragraph(style="List Bullet")
+def add_item(doc, bold_prefix: str, text: str):
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p.paragraph_format.left_indent = Inches(0.28)
     p.paragraph_format.space_after = Pt(3)
-    p.paragraph_format.line_spacing = 1.12
+    p.paragraph_format.line_spacing = 1.25
     if bold_prefix:
         rb = p.add_run(bold_prefix)
         rb.bold = True
-        rb.font.name = "Calibri"
-        rb.font.size = Pt(10)
-        rb.font.color.rgb = SLATE
+        rb.font.name = "Times New Roman"
+        rb.font.size = Pt(11)
+        rb.font.color.rgb = BLACK
     r = p.add_run(text)
-    r.font.name = "Calibri"
-    r.font.size = Pt(10)
-    r.font.color.rgb = SLATE
+    r.font.name = "Times New Roman"
+    r.font.size = Pt(11)
+    r.font.color.rgb = BLACK
+    return p
 
 
-def add_styled_table(doc, headers, rows, widths, header_hex="1E3A8A", font_size=9.2):
+def add_plain_table(doc, headers, rows, widths, font_size=10):
     tbl = doc.add_table(rows=1 + len(rows), cols=len(headers))
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(tbl)
+    set_plain_black_borders(tbl)
     hdr = tbl.rows[0]
     set_repeat_header(hdr)
     prevent_row_split(hdr)
@@ -118,86 +127,32 @@ def add_styled_table(doc, headers, rows, widths, header_hex="1E3A8A", font_size=
         c = hdr.cells[j]
         c.width = Inches(widths[j])
         c.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-        set_cell_shading(c, header_hex)
-        set_cell_margins(c, top=85, bottom=85, left=100, right=100)
+        set_cell_margins(c, top=70, bottom=70, left=75, right=75)
         p = c.paragraphs[0]
         p.paragraph_format.space_after = Pt(0)
         r = p.add_run(h)
         r.bold = True
-        r.font.name = "Calibri"
+        r.font.name = "Times New Roman"
         r.font.size = Pt(font_size)
-        r.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+        r.font.color.rgb = BLACK
 
     for i, rvals in enumerate(rows):
         row = tbl.rows[i + 1]
         prevent_row_split(row)
-        bg = "F8FAFC" if i % 2 == 1 else "FFFFFF"
         for j, v in enumerate(rvals):
             c = row.cells[j]
             c.width = Inches(widths[j])
             c.vertical_alignment = WD_ALIGN_VERTICAL.TOP
-            set_cell_shading(c, bg)
-            set_cell_margins(c, top=70, bottom=70, left=100, right=100)
+            set_cell_margins(c, top=60, bottom=60, left=75, right=75)
             p = c.paragraphs[0]
             p.paragraph_format.space_after = Pt(0)
-            p.paragraph_format.line_spacing = 1.12
+            p.paragraph_format.line_spacing = 1.15
             r = p.add_run(str(v))
-            r.font.name = "Calibri"
+            r.font.name = "Times New Roman"
             r.font.size = Pt(font_size)
-            r.font.color.rgb = SLATE
-            if j == 0:
-                r.bold = True
+            r.font.color.rgb = BLACK
     sp = doc.add_paragraph()
     sp.paragraph_format.space_after = Pt(4)
-
-
-def add_role_card(doc, role_num: int, role_title: str, accent_hex: str, focus_summary: str, tasks: list, files: list, schedule: str, speaking_slot: str):
-    # Header banner box for each role
-    tbl = doc.add_table(rows=1, cols=1)
-    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    c = tbl.cell(0, 0)
-    c.width = Inches(6.5)
-    set_cell_shading(c, accent_hex)
-    set_cell_margins(c, top=100, bottom=100, left=140, right=140)
-    p = c.paragraphs[0]
-    p.paragraph_format.space_after = Pt(2)
-    r1 = p.add_run(f"PERAN {role_num}: {role_title.upper()}\n")
-    r1.bold = True
-    r1.font.name = "Calibri"
-    r1.font.size = Pt(12)
-    r1.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
-    r2 = p.add_run(focus_summary)
-    r2.font.name = "Calibri"
-    r2.font.size = Pt(9.8)
-    r2.font.color.rgb = RGBColor(0xF1, 0xF5, 0xF9)
-
-    sp = doc.add_paragraph()
-    sp.paragraph_format.space_after = Pt(2)
-
-    add_body(doc, schedule, bold_prefix="Jadwal PIC Utama: ")
-    add_body(doc, speaking_slot, bold_prefix="Porsi Bicara Presentasi Akhir: ")
-
-    p_t = doc.add_paragraph()
-    p_t.paragraph_format.space_after = Pt(2)
-    rt = p_t.add_run("Rincian Tugas & Tanggung Jawab:")
-    rt.bold = True
-    rt.font.name = "Calibri"
-    rt.font.size = Pt(10.5)
-    rt.font.color.rgb = TEAL
-    for prefix, detail in tasks:
-        add_bullet(doc, prefix, detail)
-
-    p_f = doc.add_paragraph()
-    p_f.paragraph_format.space_after = Pt(2)
-    rf = p_f.add_run("Artefak & Berkas yang Dikelola di Repositori:")
-    rf.bold = True
-    rf.font.name = "Calibri"
-    rf.font.size = Pt(10.5)
-    rf.font.color.rgb = TEAL
-    for fpath in files:
-        add_bullet(doc, "", fpath)
-
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
 
 
 def build():
@@ -205,191 +160,103 @@ def build():
     sec = doc.sections[0]
     sec.page_width = Inches(8.27)
     sec.page_height = Inches(11.69)
-    sec.top_margin = Inches(0.85)
-    sec.bottom_margin = Inches(0.85)
-    sec.left_margin = Inches(0.90)
-    sec.right_margin = Inches(0.87)
+    sec.top_margin = Inches(1.0)
+    sec.bottom_margin = Inches(1.0)
+    sec.left_margin = Inches(1.15)
+    sec.right_margin = Inches(1.0)
 
-    # Banner Judul Atas
-    banner = doc.add_table(rows=1, cols=1)
-    banner.alignment = WD_TABLE_ALIGNMENT.CENTER
-    bc = banner.cell(0, 0)
-    bc.width = Inches(6.5)
-    set_cell_shading(bc, "1E3A8A")
-    set_cell_margins(bc, top=160, bottom=160, left=180, right=180)
-    bp = bc.paragraphs[0]
-    bp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    bp.paragraph_format.space_after = Pt(0)
-    r_top = bp.add_run("UNIVERSITAS NEGERI PADANG | FAKULTAS TEKNIK | S1 INFORMATIKA\n")
-    r_top.font.name = "Calibri"
-    r_top.font.size = Pt(9.5)
-    r_top.font.color.rgb = RGBColor(0xBF, 0xDB, 0xFE)
-    r_title = bp.add_run("DOKUMEN PEMBAGIAN TUGAS & TANGGUNG JAWAB 5 PERAN\n")
-    r_title.bold = True
-    r_title.font.name = "Calibri"
-    r_title.font.size = Pt(15)
-    r_title.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
-    r_sub = bp.add_run(
-        "Proyek Kelompok 1 Artificial Intelligence: Prediksi Keterlambatan Pengembalian Buku Perpustakaan\n"
-        "Periode: 30 November – 14 Desember 2026 | Dosen: Dr. Yeka Hendriyani, S.Kom., M.Kom."
-    )
-    r_sub.font.name = "Calibri"
-    r_sub.font.size = Pt(10)
-    r_sub.font.color.rgb = RGBColor(0xE2, 0xE8, 0xF0)
+    add_title(doc, "PEMBAGIAN PERAN, JOB DESK RINCI, DAN HASIL TUGAS KELOMPOK 1", size=13)
+    add_title(doc, "Studi Kasus: Prediksi Keterlambatan Pengembalian Buku Perpustakaan\nMata Kuliah Artificial Intelligence — Universitas Negeri Padang (2026)", size=11.5)
 
-    add_h1(doc, "1. Ketentuan Umum Kolaborasi Tim (Panduan Kelompok 1)")
-    add_body(
+    add_para(
         doc,
-        "Sesuai Bagian 5 Panduan Proyek Kelompok 1, tim beranggotakan 5 mahasiswa dengan pembagian peran spesifik. "
-        "Peran dapat dirotasi atas kesepakatan kelompok, namun penanggung jawab tiap luaran harus jelas.",
-    )
-    add_bullet(doc, "Commit Repository: ", "Setiap anggota wajib memiliki kontribusi commit pada repository ai-kelompok-01.")
-    add_bullet(doc, "Papan Kanban: ", "Setiap anggota memiliki kartu tugas aktif dan terdokumentasi di docs/L3_KANBAN_DAN_PROGRESS.md.")
-    add_bullet(doc, "Logbook Harian: ", "Setiap anggota mengisi catatan progres harian pada rentang 30 November – 14 Desember 2026.")
-    add_bullet(doc, "Presentasi Akhir: ", "Setiap anggota wajib mendapat porsi bicara pada presentasi 10 menit + siap menjawab 5 pertanyaan checkpoint.")
-
-    add_h1(doc, "2. Daftar Anggota Kelompok 1 & Matriks Ringkasan 5 Peran")
-    add_styled_table(
-        doc,
-        ["No & Nama Anggota", "Peran", "Fokus Utama", "Tanggal PIC & Luaran"],
-        [
-            ["1. Muhammad Farel Fresh Dani\n(NIM: 25343022)", "Ketua / PM", "Kebutuhan sirkulasi, manajemen proyek, arsitektur, & laporan akhir", "30 Nov, 1 Des, 3 Des (+12–14 Des)\nL1 Charter, L2 Desain, L3 Kanban, Laporan"],
-            ["2. [Isi Nama Anggota 2]\n(NIM: ...)", "Data Engineer", "Pembangkitan data, EDA distribusi, kamus data, & pseudonimisasi", "4 Des, 5 Des\npeminjaman_buku_pseudonim.csv, data/README.md"],
-            ["3. [Isi Nama Anggota 3]\n(NIM: ...)", "Model Engineer", "Pipeline ColumnTransformer, 5-fold CV, rekayasa fitur, tuning, threshold, FN/FP", "6 Des, 7 Des, 8 Des\nL4 Progres 1, CP2, src/features.py, train_and_evaluate.py"],
-            ["4. [Isi Nama Anggota 4]\n(NIM: ...)", "App / Integration Engineer", "Model joblib, Flask API /predict & /riwayat, LibraryAI UI (Desktop/Tab/HP), SQLite", "9 Des\nmodel_terlambat.joblib, app.py, index/riwayat.html"],
-            ["5. [Isi Nama Anggota 5]\n(NIM: ...)", "QA & Ethics Officer", "Uji 6 skenario, audit fairness, ablasi jarak_km, Model Card, konsistensi", "10 Des, 11 Des\nCP3 Demo, L5 Model Card, test_app_scenarios.py, Bab 3–5"],
-        ],
-        [1.45, 1.10, 2.05, 1.90],
-        font_size=8.7,
+        "Dokumen ini menjabarkan pembagian tugas lengkap untuk seluruh 5 peran pada Kelompok 1 sesuai Panduan Proyek Kelompok 1 (periode 30 November – 14 Desember 2026, Dosen Pengampu: Dr. Yeka Hendriyani, S.Kom., M.Kom.). "
+        "Setiap anggota wajib memiliki kontribusi commit pada repository, kartu tugas pada papan Kanban, entri logbook harian, serta bagian bicara saat presentasi akhir.",
     )
 
-    add_h1(doc, "3. Rincian Tugas Mendalam Per Peran")
-
-    add_role_card(
+    add_h2(doc, "1. Daftar Anggota Kelompok 1 dan Ringkasan Peran")
+    add_plain_table(
         doc,
-        1,
-        "Ketua / Project Manager (PM)",
-        "1E3A8A",
-        "Mengkoordinasikan kebutuhan pengguna perpustakaan, dokumen perencanaan (L1–L3), ritme kerja tim, dan penyusunan laporan teknis.",
+        ["No", "Nama & NIM", "Peran", "Tanggal PIC", "Luaran Utama yang Ditanggungjawabi"],
         [
-            ("Simulasi Wawancara Petugas Sirkulasi: ", "Mengidentifikasi masalah keterlambatan buku teks menjelang UAS dan memastikan ruang lingkup AI hanya untuk pengingat awal (bukan denda otomatis)."),
-            ("Project Charter (L1): ", "Merumuskan 5 ide masalah awal, memfinalisasi 3 rumusan masalah terukur, dan menetapkan metrik utama (F1-score dengan Recall >= 0,70)."),
-            ("Desain Arsitektur & Rencana Eksperimen (L2): ", "Memimpin perancangan arsitektur 4 lapisan bersama seluruh tim untuk persetujuan CP1 daring."),
-            ("Papan Kanban & Logbook Harian (L3): ", "Membuat kartu kerja tiap peran, memantau progres 30 Nov – 14 Des 2026, serta memastikan konsistensi penyusunan laporan akhir dan slide."),
+            ["1", "Muhammad Farel Fresh Dani\n(25343022)", "Ketua / Project Manager (PM)", "30 Nov, 1 Des, 3 Des (+12–14 Des)", "Simulasi wawancara, 5 ide masalah awal, L1 Project Charter, L2 Desain 4 Lapisan, L3 Kanban & Logbook, Laporan Teknis."],
+            ["2", "[Isi Nama Anggota 2]\n(NIM: ...)", "Data Engineer", "4 Des, 5 Des", "Menjalankan kode_awal_k1.py, EDA proporsi terlambat, kamus data 10 kolom, pseudonimisasi id_anggota (HMAC-SHA256), data/README.md."],
+            ["3", "[Isi Nama Anggota 3]\n(NIM: ...)", "Model Engineer", "6 Des, 7 Des, 8 Des", "Pipeline ColumnTransformer, tabel 5-fold CV 4 model (L4), rekayasa fitur rasio_telat, GridSearchCV, class_weight, threshold cross_val_predict, analisis FN/FP."],
+            ["4", "[Isi Nama Anggota 4]\n(NIM: ...)", "App / Integration Engineer", "9 Des", "Ekspor model joblib, Flask API POST /predict & GET /riwayat, form petugas & tombol kirim pengingat, log SQLite, validasi HTTP 400."],
+            ["5", "[Isi Nama Anggota 5]\n(NIM: ...)", "QA & Ethics Officer", "10 Des, 11 Des", "Uji 6 skenario aplikasi, audit recall & FPR per jenis anggota, uji ablasi jarak_km, Model Card (L5), konsistensi angka laporan–slide–repo, Bab 3–5."],
         ],
-        [
-            "docs/L1_PROJECT_CHARTER.md",
-            "docs/L2_DESAIN_ARSITEKTUR_DAN_EKSPERIMEN.md",
-            "docs/L3_KANBAN_DAN_PROGRESS.md",
-            "LAPORAN DAN LONGBOOK.docx (Koordinasi & Bab 1–2) & README.md",
-        ],
-        "Sen 30 Nov (Kick-off), Sel 1 Des (L1), Kam 3 Des (L2 & L3), serta koordinasi L6–L7 (12–14 Des).",
-        "Menit 00:00 – 02:00 (Pembukaan, Latar Belakang Masalah, Prinsip Etika AI, & Arsitektur 4 Lapisan).",
+        [0.32, 1.38, 1.15, 1.05, 2.22],
+        font_size=9.5,
     )
 
-    add_role_card(
-        doc,
-        2,
-        "Data Engineer",
-        "0F766E",
-        "Menjamin kualitas data, eksplorasi proporsi keterlambatan per segmen, dokumentasi kamus data, dan privasi identitas anggota.",
-        [
-            ("Menjalankan Kode Awal: ", "Membangkitkan dataset sintetis peminjaman_buku.csv (1.200 transaksi, proporsi terlambat 31,17% atau 374/1.200)."),
-            ("Eksplorasi Data (EDA): ", "Menghitung proporsi keterlambatan per jenis_anggota (mahasiswa 32,55%, staf 30,91%, dosen 22,67%), per kategori_buku (teks 33,93%), akhir_semester (41,94%), serta memeriksa missing values (0) dan anggota baru riwayat_pinjam=0 (36 transaksi)."),
-            ("Pseudonimisasi id_anggota (Modul 9): ", "Mengamankan identitas pribadi anggota menggunakan HMAC-SHA256 + secret salt (USR-XXXXXXXXXXXX) dan memastikan id_anggota tidak masuk ke fitur model serta data mentah tidak diunggah ke repositori publik."),
-            ("Dokumentasi Data: ", "Menyusun kamus data 10 kolom lengkap beserta statistik deskriptif pada data/README.md."),
-        ],
-        [
-            "data/kode_awal_k1.py",
-            "data/data_pipeline.py",
-            "data/peminjaman_buku_pseudonim.csv & data/README.md",
-            "reports/data_exploration_summary.json",
-        ],
-        "Jum 4 Des (Kode awal & EDA) dan Sab 5 Des (Pseudonimisasi & data/README.md).",
-        "Menit 02:00 – 04:00 (Kamus Data 10 Kolom, Temuan EDA, dan Mekanisme Pseudonimisasi HMAC-SHA256).",
-    )
+    # ===== PERAN 1: KETUA / PM =====
+    add_h2(doc, "2. Job Desk Peran 1 — Ketua / Project Manager (PM)")
+    add_para(doc, "Muhammad Farel Fresh Dani (NIM: 25343022) | Jadwal PIC: 30 Nov, 1 Des, 3 Des, serta koordinasi 12–14 Des 2026 | Porsi Bicara: Menit 00:00–02:00.", bold_prefix="Penanggung Jawab: ")
+    add_item(doc, "Tugas 1 — Simulasi Wawancara Petugas Sirkulasi (Sen, 30 Nov): ", "Menggali kebutuhan operasional meja sirkulasi perpustakaan UNP. Hasil wawancara: buku teks populer menjelang UAS sering terlambat dikembalikan, petugas selama ini baru mengirim pengingat setelah lewat batas pinjam (7/14 hari), dan sistem AI hanya boleh membantu menentukan siapa yang diberi pengingat lebih awal (bukan untuk denda otomatis atau pemblokiran).")
+    add_item(doc, "Tugas 2 — Menyusun 5 Ide Rumusan Masalah Awal (Sen, 30 Nov): ", "PM merumuskan 5 masalah utama yang menjadi dasar pengerjaan seluruh tim:")
+    add_item(doc, "   Masalah 1: ", "Seberapa tinggi recall dan precision (serta F1-score) model AI dalam mendeteksi transaksi peminjaman terlambat dibandingkan baseline (DummyClassifier)?")
+    add_item(doc, "   Masalah 2: ", "Fitur transaksi apa yang paling memengaruhi risiko keterlambatan buku (seperti rasio_telat, akhir_semester, jumlah_buku), dan apakah masuk akal bagi petugas sirkulasi?")
+    add_item(doc, "   Masalah 3: ", "Apakah kinerja model (recall dan False Positive Rate) setara dan adil untuk kelompok mahasiswa, dosen, dan staf?")
+    add_item(doc, "   Masalah 4: ", "Bagaimana menangani transaksi anggota baru yang belum memiliki riwayat peminjaman (riwayat_pinjam = 0) agar prediksi tetap keluar tanpa error pembagian nol?")
+    add_item(doc, "   Masalah 5: ", "Bagaimana dampak fitur jarak_km (yang berpotensi menjadi proxy kondisi sosial-ekonomi) terhadap performa dan keadilan prediksi jika diuji dengan dan tanpa fitur tersebut?")
+    add_item(doc, "Tugas 3 — Finalisasi Project Charter L1 (Sel, 1 Des): ", "Memilih 3 rumusan masalah final yang terukur, menetapkan kelas positif = terlambat (1), dan menetapkan metrik utama F1-score dengan batas Recall minimal >= 0,70.")
+    add_item(doc, "Tugas 4 — Desain Arsitektur 4 Lapisan L2 & Papan Kanban L3 (2–3 Des): ", "Merancang arsitektur 4 lapisan (Antarmuka Petugas -> Flask API -> Pipeline Joblib -> CSV & SQLite), membuat papan Kanban, menjaga entri logbook harian (30 Nov–14 Des), dan menyusun laporan teknis.")
+    add_item(doc, "Berkas Tanggung Jawab: ", "docs/L1_PROJECT_CHARTER.md, docs/L2_DESAIN_ARSITEKTUR_DAN_EKSPERIMEN.md, docs/L3_KANBAN_DAN_PROGRESS.md, LAPORAN DAN LONGBOOK.docx, README.md.")
 
-    add_role_card(
-        doc,
-        3,
-        "Model Engineer",
-        "6D28D9",
-        "Membangun Pipeline anti-data-leakage, membandingkan 4 model, melakukan perbaikan model, optimasi threshold, dan analisis kesalahan FN/FP.",
-        [
-            ("Pipeline ColumnTransformer: ", "Membungkus OneHotEncoder(handle_unknown='ignore') untuk fitur kategorik dan StandardScaler() untuk fitur numerik di dalam Pipeline setelah train_test_split (80/20 stratified)."),
-            ("Validasi Silang 4 Model Awal (L4): ", "Menjalankan 5-fold Stratified CV pada Baseline (F1=0,000), LogReg (P=0,447; R=0,632; F1=0,521), RandomForest (F1=0,414), dan MLP (F1=0,346), serta membuat confusion matrix model terbaik awal."),
-            ("Rekayasa Fitur & Tuning (CP2): ", "Menerapkan 4 teknik perbaikan: fitur rasio_telat (aman saat riwayat_pinjam=0), anggota_baru, beban_buku_per_hari; GridSearchCV; penyesuaian class_weight ({0:1, 1:2.5}, C=0.05)."),
-            ("Optimasi Threshold & Analisis FN/FP: ", "Memilih threshold t*=0,44 dari cross_val_predict data latih; evaluasi satu kali pada data uji (F1=0,5534, Recall=0,7600, Precision=0,4351); menyusun profil kesalahan FN/FP per jenis_anggota dan kategori_buku."),
-        ],
-        [
-            "src/features.py",
-            "src/train_and_evaluate.py",
-            "reports/evaluation_results.json",
-            "Grafik evaluasi pada reports/figures/ (day_07, day_08, day_09)",
-        ],
-        "Min 6 Des (L4 Progres 1), Sen 7 Des (CP2 & Feature Engineering + GridSearchCV), Sel 8 Des (Threshold & Error Analysis).",
-        "Menit 04:00 – 06:30 (Perbandingan 4 Model, Perbaikan rasio_telat + Threshold 0,44, & Hasil Data Uji).",
-    )
+    # ===== PERAN 2: DATA ENGINEER =====
+    add_h2(doc, "3. Job Desk Peran 2 — Data Engineer")
+    add_para(doc, "[Isi Nama Anggota 2] | Jadwal PIC: 4 Des dan 5 Des 2026 | Porsi Bicara: Menit 02:00–04:00.", bold_prefix="Penanggung Jawab: ")
+    add_item(doc, "Tugas 1 — Menjalankan Kode Awal & Cek Kualitas Data (Jum, 4 Des): ", "Menjalankan data/kode_awal_k1.py untuk membangkitkan 1.200 transaksi sintetis. Hasilnya: 374 transaksi terlambat (31,17%), 826 tepat waktu (68,83%), 0 nilai hilang (missing values), dan terdapat 36 transaksi anggota baru (riwayat_pinjam = 0).")
+    add_item(doc, "Tugas 2 — Eksplorasi Distribusi Keterlambatan (Jum, 4 Des): ", "Menganalisis proporsi terlambat pada data/data_pipeline.py: mahasiswa 32,55% (306/940), staf 30,91% (34/110), dosen 22,67% (34/150); buku teks 33,93%, jurnal 31,30%, referensi 30,08%, fiksi 24,29%; serta transaksi akhir semester 41,94% dibanding kondisi normal 26,55%.")
+    add_item(doc, "Tugas 3 — Pseudonimisasi id_anggota Sesuai Modul 9 (Sab, 5 Des): ", "Mengamankan kolom id_anggota memakai HMAC-SHA256 + salt rahasia (contoh: A10000 menjadi USR-B450DAC52531), memastikan id_anggota tidak dipakai sebagai fitur model, serta memastikan data asli mentah tidak diunggah ke repository (.gitignore).")
+    add_item(doc, "Tugas 4 — Kamus Data & Dokumentasi (Sab, 5 Des): ", "Menyusun kamus data 10 kolom lengkap (tipe, rentang nilai, dan peran di model) pada data/README.md.")
+    add_item(doc, "Berkas Tanggung Jawab: ", "data/kode_awal_k1.py, data/data_pipeline.py, data/peminjaman_buku_pseudonim.csv, data/README.md, reports/data_exploration_summary.json.")
 
-    add_role_card(
-        doc,
-        4,
-        "App / Integration Engineer",
-        "B45309",
-        "Mengemas model terlatih ke dalam layanan web Flask yang siap digunakan petugas sirkulasi dengan penyimpanan log SQLite dan validasi input.",
-        [
-            ("Serialisasi Model (Joblib): ", "Menyimpan keseluruhan Pipeline terlatih (termasuk FeatureEngineer dan ColumnTransformer) beserta threshold 0,44 ke models/model_terlambat.joblib."),
-            ("Endpoint API Flask: ", "Membangun POST /predict (menerima JSON dan form HTML, mengembalikan probabilitas, label terlambat/tidak terlambat, dan status tombol pengingat) serta GET /riwayat (menampilkan 20 prediksi terakhir dari SQLite)."),
-            ("Antarmuka Petugas Sirkulasi: ", "Merancang tampilan web interaktif (app/templates/index.html dan riwayat.html) dengan tombol 'Kirim Pengingat Lebih Awal' yang aktif khusus untuk transaksi berisiko."),
-            ("Validasi Ketat & Ketahanan Sistem: ", "Menolak input tidak valid (mis. jumlah_buku = -2 atau jenis_anggota kosong) dengan HTTP 400 dan pesan jelas; menangani kategori baru (mis. 'majalah') tanpa crash via handle_unknown; serta mempseudonimkan id_anggota sebelum disimpan ke SQLite."),
-        ],
-        [
-            "models/model_terlambat.joblib",
-            "app/app.py",
-            "app/templates/index.html & app/templates/riwayat.html",
-            "app/prediksi_log.db",
-        ],
-        "Rab 9 Des (Simpan model joblib, bangun Flask /predict & /riwayat, form petugas, log SQLite).",
-        "Menit 06:30 – 08:30 (Demo Live Aplikasi Flask: Prediksi Berisiko, Tombol Kirim Pengingat, & Riwayat SQLite).",
-    )
+    # ===== PERAN 3: MODEL ENGINEER =====
+    add_h2(doc, "4. Job Desk Peran 3 — Model Engineer")
+    add_para(doc, "[Isi Nama Anggota 3] | Jadwal PIC: 6 Des, 7 Des, dan 8 Des 2026 | Porsi Bicara: Menit 04:00–06:30.", bold_prefix="Penanggung Jawab: ")
+    add_item(doc, "Tugas 1 — Pipeline ColumnTransformer & Tabel CV 4 Model (L4, Min 6 Des): ", "Membagi data 80/20 stratified (960 latih, 240 uji), membungkus OneHotEncoder(handle_unknown='ignore') + StandardScaler dalam ColumnTransformer & Pipeline agar bebas kebocoran data, lalu menjalankan 5-fold CV: Baseline (F1=0,000), LogReg (P=0,447; R=0,632; F1=0,521), RandomForest (F1=0,414), MLP (F1=0,346), serta membuat confusion matrix OOF LogReg awal.")
+    add_item(doc, "Tugas 2 — Rekayasa Fitur & GridSearchCV (CP2, Sen 7 Des): ", "Membuat transformer LibraryFeatureEngineer di src/features.py untuk fitur rasio_telat (aman dari pembagian nol saat riwayat_pinjam=0), indikator anggota_baru, dan beban_buku_per_hari, serta melakukan GridSearchCV pada ketiga model kandidat.")
+    add_item(doc, "Tugas 3 — Class Weight, Threshold cross_val_predict & Evaluasi Uji (Sel 8 Des): ", "Menyetel class_weight={0:1, 1:2,5} (C=0,05) pada LogReg_Tuned dan memilih threshold t*=0,44 dari probabilitas OOF data latih (CV Recall=0,7893; F1=0,5413). Evaluasi satu kali pada 240 data uji menghasilkan F1=0,5534 (Baik), Recall=0,7600 (Sangat Baik), Precision=0,4351, ROC-AUC=0,7274 (TN=91, FP=74, FN=18, TP=57).")
+    add_item(doc, "Tugas 4 — Analisis Kesalahan FN/FP: ", "Membuat profil kesalahan False Negative dan False Positive per jenis anggota dan kategori buku.")
+    add_item(doc, "Berkas Tanggung Jawab: ", "src/features.py, src/train_and_evaluate.py, reports/evaluation_results.json.")
 
-    add_role_card(
-        doc,
-        5,
-        "QA & Ethics Officer",
-        "BE123C",
-        "Memastikan keandalan sistem lewat 6 skenario uji, mengaudit keadilan model, menyusun Model Card, dan menjaga konsistensi seluruh angka.",
-        [
-            ("Pengujian 6 Skenario Aplikasi: ", "Mengotomatiskan dan mendokumentasikan 6 skenario uji (anggota berisiko, tepat waktu, anggota baru riwayat=0, input tidak valid HTTP 400, kategori baru 'majalah', dan 5 log berturut-turut di /riwayat) — hasil 6/6 LULUS."),
-            ("Audit Fairness per jenis_anggota: ", "Mengevaluasi Recall dan FPR untuk mahasiswa, dosen, dan staf (OOF selisih recall 0,1868; Test 0,2761 akibat sampel positif dosen hanya 4 kasus) serta menganalisis dampak FPR mahasiswa yang lebih tinggi."),
-            ("Uji Ablasi Etika (jarak_km): ", "Menguji model tanpa fitur jarak_km untuk mencegah bias proxy sosial-ekonomi; membuktikan selisih recall data uji turun drastis dari 0,2761 menjadi 0,0037 dengan F1 tetap 0,5490."),
-            ("Model Card (L5) & Pemeriksaan Konsistensi: ", "Menyusun Model Card yang menegaskan larangan memakai skor untuk denda otomatis, menulis Bab 3–5 laporan, dan memeriksa kesamaan angka di laporan, slide, penjelasan.md, dan repo."),
-        ],
-        [
-            "tests/test_app_scenarios.py & reports/test_scenarios_results.json",
-            "docs/L5_MODEL_CARD_DAN_AUDIT_ETIKA.md",
-            "penjelasan.md & Bab 3–5 pada LAPORAN DAN LONGBOOK.docx",
-        ],
-        "Kam 10 Des (CP3 Demo internal & L5 Audit + Model Card) dan Jum 11 Des (Uji 6 skenario & Bab 3–5 laporan).",
-        "Menit 08:30 – 10:00 (Hasil 6/6 Uji Aplikasi, Audit Fairness, Ablasi jarak_km, & Larangan Etika Model Card).",
-    )
+    # ===== PERAN 4: APP / INTEGRATION ENGINEER =====
+    add_h2(doc, "5. Job Desk Peran 4 — App / Integration Engineer")
+    add_para(doc, "[Isi Nama Anggota 4] | Jadwal PIC: 9 Des 2026 | Porsi Bicara: Menit 06:30–08:30.", bold_prefix="Penanggung Jawab: ")
+    add_item(doc, "Tugas 1 — Ekspor Artefak Model (Joblib): ", "Menyimpan keseluruhan Pipeline terlatih dan threshold optimal 0,44 ke berkas models/model_terlambat.joblib.")
+    add_item(doc, "Tugas 2 — Endpoint Flask API (/predict & /riwayat): ", "Membangun POST /predict (menerima JSON maupun form HTML, mengembalikan probabilitas, label terlambat/tidak terlambat, faktor pendorong, dan status tombol pengingat) serta GET /riwayat (mengambil 20 prediksi terakhir dari database SQLite app/prediksi_log.db).")
+    add_item(doc, "Tugas 3 — Antarmuka Petugas Sirkulasi & Log SQLite: ", "Membangun tampilan web responsif (Desktop, Tablet, HP) lengkap dengan input Nama Anggota, pseudonimisasi otomatis id_anggota, tombol 'Kirim Pengingat Lebih Awal' (endpoint POST /kirim-pengingat/<id>), dan tabel log SQLite.")
+    add_item(doc, "Tugas 4 — Penanganan Input Tidak Valid & Kategori Baru: ", "Memvalidasi masukan sehingga input invalid seperti jumlah_buku = -2 atau jenis_anggota kosong ditolak dengan HTTP 400 dan pesan jelas, serta memastikan kategori baru seperti 'majalah' diproses aman tanpa crash melalui handle_unknown='ignore'.")
+    add_item(doc, "Berkas Tanggung Jawab: ", "models/model_terlambat.joblib, app/app.py, app/templates/index.html, app/templates/riwayat.html, app/static/dashboard.css, app/prediksi_log.db.")
 
-    add_h1(doc, "4. Jadwal Tanya Jawab & Pembagian Jawaban 5 Pertanyaan Checkpoint")
-    add_styled_table(
+    # ===== PERAN 5: QA & ETHICS OFFICER =====
+    add_h2(doc, "6. Job Desk Peran 5 — QA & Ethics Officer")
+    add_para(doc, "[Isi Nama Anggota 5] | Jadwal PIC: 10 Des dan 11 Des 2026 | Porsi Bicara: Menit 08:30–10:00.", bold_prefix="Penanggung Jawab: ")
+    add_item(doc, "Tugas 1 — Pengujian 6 Skenario Aplikasi (Jum, 11 Des): ", "Menulis dan menjalankan tests/test_app_scenarios.py yang menguji 6 skenario wajib panduan: (1) anggota berisiko (prob 0,947, pengingat aktif), (2) tepat waktu (prob 0,1213), (3) anggota baru riwayat=0 (prob 0,2314 tanpa error nol), (4) input tidak valid HTTP 400, (5) kategori baru 'majalah' tercatat aman di log, dan (6) 5 request tersimpan di /riwayat — hasil 6/6 LULUS.")
+    add_item(doc, "Tugas 2 — Audit Recall & FPR per Jenis Anggota (CP3, Kam 10 Des): ", "Mengaudit keadilan model: pada OOF latih (n=960) selisih recall sebesar 0,1868 (mahasiswa 0,8201; staf 0,7000; dosen 0,6333) dengan FPR mahasiswa 0,5417 vs dosen 0,3229; sedangkan pada data uji (n=240) selisih recall 0,2761 karena dosen hanya memiliki 4 kasus positif.")
+    add_item(doc, "Tugas 3 — Uji Ablasi Fitur jarak_km: ", "Menguji model dengan dan tanpa jarak_km (potensi proxy sosial-ekonomi); membuktikan penghapusan jarak_km mempertahankan F1 uji di 0,5490 dan menurunkan selisih recall data uji secara drastis dari 0,2761 menjadi 0,0037 (Sangat Baik <= 0,10).")
+    add_item(doc, "Tugas 4 — Model Card (L5), Bab 3–5 Laporan & Konsistensi Angka: ", "Menyusun Model Card yang menegaskan larangan penggunaan skor untuk denda otomatis, menulis Bab 3–5 laporan, dan memverifikasi kesamaan seluruh angka di laporan, slide, penjelasan.md, dan kode.")
+    add_item(doc, "Berkas Tanggung Jawab: ", "tests/test_app_scenarios.py, reports/test_scenarios_results.json, docs/L5_MODEL_CARD_DAN_AUDIT_ETIKA.md, penjelasan.md, SLIDE_PRESENTASI_KELOMPOK_1.pdf.")
+
+    # ===== PEMBAGIAN JAWABAN CHECKPOINT =====
+    add_h2(doc, "7. Pembagian Penjawab 5 Pertanyaan Checkpoint Saat Presentasi")
+    add_plain_table(
         doc,
-        ["Pertanyaan Checkpoint (Bagian 11 Panduan)", "Penanggung Jawab Utama", "Poin Jawaban Berbasis Data"],
+        ["No", "Pertanyaan Checkpoint (Bagian 11 Panduan)", "Penjawab Utama", "Ringkasan Jawaban Berbasis Data"],
         [
-            ["1. Mengapa F1 dan recall dipilih, bukan accuracy?", "Model Engineer", "Dataset tidak seimbang (31,17% terlambat). DummyClassifier meraih accuracy 68,83% tetapi recall 0,000. Recall memastikan pengingat terkirim; F1 menjaga precision tetap seimbang."],
-            ["2. Bagaimana OneHotEncoder ditempatkan agar bebas kebocoran data?", "Model Engineer / Data Engineer", "Di dalam ColumnTransformer dan Pipeline setelah train_test_split, sehingga fit() hanya dijalankan pada lipatan data latih."],
-            ["3. Apa dampak menurunkan threshold terhadap beban kerja petugas?", "App Engineer / Model Engineer", "Threshold 0,50 -> 0,44 menaikkan recall CV 0,6756 -> 0,7893 dan positive rate ke 59,69%. Pengingat lebih banyak dikirim, namun biayanya rendah dan bersifat suportif."],
-            ["4. Apakah model memperlakukan mahasiswa dan dosen secara setara?", "QA & Ethics Officer", "Dengan jarak_km: selisih recall OOF 0,1868 (mahasiswa 0,8201 vs dosen 0,6333); FPR mahasiswa lebih tinggi (0,5417 vs 0,3229). Tanpa jarak_km: selisih recall Test turun ke 0,0037."],
-            ["5. Bagaimana sistem menangani anggota baru tanpa riwayat?", "App Engineer / Data Engineer", "LibraryFeatureEngineer mencegah pembagian nol via np.maximum(riwayat_pinjam, 1.0) dan indikator anggota_baru. Uji Skenario 3 menghasilkan probabilitas valid 0,2314."],
+            ["1", "Mengapa F1 dan recall dipilih, bukan accuracy?", "Model Engineer", "Data tidak seimbang (31,17% terlambat). DummyClassifier meraih accuracy 68,83% tetapi recall 0,000. Recall menekan FN agar pengingat terkirim; F1 menjaga keseimbangan precision."],
+            ["2", "Bagaimana OneHotEncoder ditempatkan agar bebas kebocoran data?", "Model Engineer / Data Engineer", "Di dalam ColumnTransformer dan Pipeline setelah train_test_split (80/20), sehingga fit() hanya membaca lipatan data latih."],
+            ["3", "Apa dampak menurunkan threshold terhadap beban kerja petugas?", "App Engineer / Model Engineer", "Menurunkan threshold 0,50 -> 0,44 menaikkan recall CV 0,6756 -> 0,7893 dan positive rate menjadi 59,69%. Pengingat awal bertambah, namun berbiaya rendah."],
+            ["4", "Apakah model memperlakukan mahasiswa dan dosen secara setara?", "QA & Ethics Officer", "Dengan jarak_km masih ada selisih recall (OOF 0,1868; Test 0,2761) dan FPR mahasiswa lebih tinggi (0,5417 vs 0,3229 OOF). Tanpa jarak_km, selisih recall Test turun menjadi 0,0037."],
+            ["5", "Bagaimana sistem menangani anggota baru tanpa riwayat?", "App Engineer / Data Engineer", "LibraryFeatureEngineer mencegah pembagian nol via np.maximum(riwayat_pinjam, 1.0) dan indikator anggota_baru. Uji Skenario 3 menghasilkan probabilitas valid 0,2314."],
         ],
-        [2.20, 1.35, 2.95],
+        [0.32, 1.85, 1.15, 2.80],
+        font_size=9.2,
     )
 
     doc.save(str(OUT_DOCX))
-    print("Successfully built:", OUT_DOCX)
+    print("Successfully built detailed plain Role docx:", OUT_DOCX)
 
 
 if __name__ == "__main__":

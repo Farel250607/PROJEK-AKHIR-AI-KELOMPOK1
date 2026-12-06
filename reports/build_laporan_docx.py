@@ -234,34 +234,42 @@ def build():
         "Skor risiko dari model tidak boleh digunakan untuk menjatuhkan denda otomatis, memblokir hak pinjam, ataupun melakukan penilaian kedisiplinan.",
     )
 
-    add_sub_title(doc, "1.2 Identitas Proyek dan Pembagian Peran")
+    add_sub_title(doc, "1.2 Identitas Proyek, Pembagian Peran, dan Rincian Tugas")
     add_para(
         doc,
-        "Proyek ini dilaksanakan oleh Kelompok 1 yang terdiri atas 5 mahasiswa Program Studi S1 Informatika, Fakultas Teknik, Universitas Negeri Padang pada rentang waktu 30 November sampai dengan 14 Desember 2026 (PjBL 2 minggu) dengan acuan Modul 6, 7, 8, 9, dan 10.",
+        "Proyek ini dilaksanakan oleh Kelompok 1 yang terdiri atas 5 mahasiswa Program Studi S1 Informatika, Fakultas Teknik, Universitas Negeri Padang pada rentang waktu 30 November sampai dengan 14 Desember 2026 (PjBL 2 minggu) dengan acuan Modul 6, 7, 8, 9, dan 10. "
+        "Setiap peran memiliki tanggung jawab luaran dan kontribusi teknis yang spesifik sebagaimana tercantum pada Tabel 1.1.",
     )
     add_plain_table(
         doc,
-        ["No", "Nama & NIM", "Peran", "Tanggung Jawab Utama"],
+        ["No", "Nama & NIM", "Peran", "Rincian Tugas dan Luaran yang Dikerjakan"],
         [
-            ["1", "Muhammad Farel Fresh Dani\n(25343022)", "Ketua / PM", "Simulasi wawancara petugas, Project Charter (L1), desain sistem (L2), papan Kanban & logbook (L3), serta penyusunan laporan teknis."],
-            ["2", "[Isi Nama Anggota 2]\n(NIM: ...)", "Data Engineer", "Menjalankan kode awal, menyusun kamus data, eksplorasi proporsi keterlambatan, pseudonimisasi id_anggota, dan data/README.md."],
-            ["3", "[Isi Nama Anggota 3]\n(NIM: ...)", "Model Engineer", "Membangun Pipeline ColumnTransformer, evaluasi 5-fold CV 4 model (L4), rekayasa fitur rasio_telat, GridSearchCV, class_weight, threshold, dan analisis kesalahan FN/FP."],
-            ["4", "[Isi Nama Anggota 4]\n(NIM: ...)", "App / Integration Engineer", "Menyimpan model (joblib), membangun Flask POST /predict & GET /riwayat, form petugas dengan tombol kirim pengingat, log SQLite, dan validasi input tidak valid."],
-            ["5", "[Isi Nama Anggota 5]\n(NIM: ...)", "QA & Ethics Officer", "Menjalankan 6 skenario uji aplikasi, audit recall dan FPR per jenis anggota, uji ablasi jarak_km, Model Card (L5), serta pemeriksaan konsistensi angka laporan–slide–repo."],
+            ["1", "Muhammad Farel Fresh Dani\n(25343022)", "Ketua / PM", "Melakukan simulasi wawancara petugas sirkulasi; merumuskan 5 ide masalah awal; memfinalisasi 3 rumusan masalah & metrik utama dalam Project Charter (L1); merancang arsitektur 4 lapisan (L2); menyusun papan Kanban & logbook harian 30 Nov–14 Des (L3); mengoordinasikan laporan teknis dan presentasi."],
+            ["2", "[Isi Nama Anggota 2]\n(NIM: ...)", "Data Engineer", "Menjalankan kode_awal_k1.py membangkitkan 1.200 transaksi sintetis; menyusun kamus data 10 kolom; mengeksplorasi proporsi keterlambatan per jenis anggota, kategori buku, dan akhir semester; menerapkan pseudonimisasi id_anggota menggunakan HMAC-SHA256 + salt rahasia (Modul 9); menyusun data/README.md."],
+            ["3", "[Isi Nama Anggota 3]\n(NIM: ...)", "Model Engineer", "Membangun Pipeline dengan ColumnTransformer (OneHotEncoder + StandardScaler) pasca-split 80/20; menyusun tabel 5-fold CV 4 model dan confusion matrix awal (L4); menerapkan 4 perbaikan (rekayasa fitur rasio_telat anti-pembagian-nol, GridSearchCV, class_weight, threshold cross_val_predict t*=0,44); evaluasi data uji & analisis kesalahan FN/FP."],
+            ["4", "[Isi Nama Anggota 4]\n(NIM: ...)", "App / Integration Engineer", "Menyimpan model terlatih ke joblib (models/model_terlambat.joblib); membangun aplikasi Flask POST /predict & GET /riwayat; merancang form petugas dengan input Nama Anggota, tombol 'Kirim Pengingat Lebih Awal', dan log SQLite; menerapkan validasi HTTP 400 dan dukungan kategori baru."],
+            ["5", "[Isi Nama Anggota 5]\n(NIM: ...)", "QA & Ethics Officer", "Menulis dan menjalankan uji otomatis 6 skenario aplikasi Flask (6/6 lulus); mengaudit recall dan FPR untuk mahasiswa, dosen, dan staf; melaksanakan uji ablasi dengan dan tanpa jarak_km; menyusun Model Card (L5) yang melarang denda otomatis; menulis Bab 3–5 laporan serta memeriksa konsistensi angka laporan–slide–repo."],
         ],
-        [0.35, 1.40, 1.15, 2.62],
-        font_size=9.5,
+        [0.32, 1.32, 1.05, 2.83],
+        font_size=9.0,
     )
 
-    add_sub_title(doc, "1.3 Pertanyaan Mendasar dan Rumusan Masalah")
+    add_sub_title(doc, "1.3 Hasil Wawancara, 5 Masalah Awal (PM), dan Rumusan Masalah Final")
     add_para(
         doc,
-        "Pertanyaan mendasar dalam proyek ini adalah bagaimana memprediksi transaksi peminjaman yang berisiko terlambat agar petugas dapat mengirim pengingat lebih awal secara adil dan tidak mengganggu anggota yang tepat waktu. "
-        "Dari pertanyaan tersebut, dirumuskan tiga rumusan masalah yang terukur:",
+        "Berdasarkan simulasi wawancara singkat dengan petugas meja sirkulasi pada tahap kick-off (30 November 2026), ditemukan bahwa buku teks populer menjelang UAS sering terlambat dikembalikan dan petugas selama ini hanya mengirim pengingat setelah buku melewati jatuh tempo (7 hari untuk mahasiswa, 14 hari untuk dosen/staf). "
+        "Dari temuan tersebut, Ketua / PM merumuskan 5 ide masalah awal sebagai berikut:",
     )
-    add_numbered_or_bullet(doc, "1. ", "Berapa recall dan precision (serta F1-score) model dalam mendeteksi transaksi terlambat dibandingkan baseline?")
-    add_numbered_or_bullet(doc, "2. ", "Fitur apa yang paling memengaruhi risiko keterlambatan, dan apakah interpretasinya masuk akal bagi petugas sirkulasi?")
-    add_numbered_or_bullet(doc, "3. ", "Apakah kinerja model (recall dan FPR) setara untuk kelompok mahasiswa, dosen, dan staf?")
+    add_numbered_or_bullet(doc, "1. ", "Seberapa baik recall dan precision (serta F1-score) model AI dalam mendeteksi transaksi peminjaman terlambat dibandingkan baseline (DummyClassifier)?")
+    add_numbered_or_bullet(doc, "2. ", "Fitur transaksi apa yang paling memengaruhi risiko keterlambatan buku (misalnya rasio_telat, akhir_semester, jumlah_buku), dan apakah masuk akal bagi petugas sirkulasi?")
+    add_numbered_or_bullet(doc, "3. ", "Apakah kinerja model (recall dan False Positive Rate) setara dan adil untuk kelompok mahasiswa, dosen, dan staf?")
+    add_numbered_or_bullet(doc, "4. ", "Bagaimana menangani transaksi anggota baru yang belum memiliki riwayat peminjaman (riwayat_pinjam = 0) agar prediksi tetap keluar tanpa error pembagian nol?")
+    add_numbered_or_bullet(doc, "5. ", "Bagaimana dampak fitur jarak_km (yang berpotensi menjadi proxy kondisi sosial-ekonomi) terhadap performa dan keadilan prediksi apabila diuji dengan dan tanpa fitur tersebut?")
+    add_para(
+        doc,
+        "Dari kelima masalah tersebut, pada Project Charter (L1) ditetapkan pertanyaan mendasar: bagaimana memprediksi transaksi peminjaman yang berisiko terlambat agar petugas dapat mengirim pengingat lebih awal secara adil dan tidak mengganggu anggota yang tepat waktu. "
+        "Tiga rumusan masalah utama yang difinalisasi dan diukur secara kuantitatif dalam eksperimen adalah Masalah 1 (recall, precision, dan F1 dibanding baseline), Masalah 2 (fitur dominan dan rasionalitasnya bagi petugas), serta Masalah 3 (kesetaraan kinerja untuk mahasiswa, dosen, dan staf), sementara Masalah 4 dan 5 dijawab melalui rekayasa fitur aman dan uji ablasi etika.",
+    )
 
     # ===== BAB II =====
     doc.add_page_break()

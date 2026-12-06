@@ -146,7 +146,6 @@ def add_plain_table(doc, headers, rows, col_widths_in, font_size=10.5):
         c = hdr_row.cells[j]
         c.width = Inches(col_widths_in[j])
         c.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-        set_cell_shading(c, "E5E7EB")
         set_cell_margins(c, top=70, bottom=70, left=85, right=85)
         p = c.paragraphs[0]
         p.paragraph_format.space_after = Pt(0)
@@ -502,7 +501,6 @@ def build():
         c = hdr.cells[j]
         c.width = Inches(col_w[j])
         c.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-        set_cell_shading(c, "E5E7EB")
         set_cell_margins(c, top=70, bottom=70, left=65, right=65)
         p = c.paragraphs[0]
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER if j in (0, 4) else WD_ALIGN_PARAGRAPH.LEFT

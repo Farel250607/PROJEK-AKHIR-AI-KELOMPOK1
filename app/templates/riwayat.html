@@ -87,7 +87,7 @@
           <table id="historyTable">
             <thead>
               <tr>
-                <th>ID</th><th>Waktu</th><th>Nama Anggota</th><th>Pseudonim</th><th>Anggota</th>
+                <th>ID</th><th>Waktu</th><th>Nama &amp; Pseudonim</th><th>Anggota</th>
                 <th>Kategori</th><th>Buku</th><th>Batas</th><th>Telat/Pinjam</th>
                 <th>UAS</th><th>Jarak</th><th>Probabilitas</th><th>Label</th><th>Catatan</th>
               </tr>
@@ -96,9 +96,11 @@
               {% for row in history %}
               <tr data-label="{{ row.label }}">
                 <td style="font-family:var(--font-mono);">#{{ row.id }}</td>
-                <td style="color:var(--text-secondary);">{{ row.waktu }}</td>
-                <td style="font-weight:600; color:var(--text-primary);">{{ row.nama_anggota }}</td>
-                <td><code>{{ row.id_anggota_pseudonim }}</code></td>
+                <td style="color:var(--text-secondary); font-size:0.75rem;">{{ row.waktu[5:16] }}</td>
+                <td>
+                  <div style="font-weight:700; color:var(--text-primary);">{{ row.nama_anggota }}</div>
+                  <code style="font-size:0.70rem; color:var(--text-secondary);">{{ row.id_anggota_pseudonim }}</code>
+                </td>
                 <td style="text-transform:capitalize;">{{ row.jenis_anggota }}</td>
                 <td>{{ row.kategori_buku }}</td>
                 <td>{{ row.jumlah_buku }}</td>
@@ -122,7 +124,7 @@
                 <td style="color:var(--text-secondary);">{{ row.catatan }}</td>
               </tr>
               {% else %}
-              <tr><td colspan="14" style="text-align:center; color:var(--text-muted); padding:24px;">Belum ada data log.</td></tr>
+              <tr><td colspan="13" style="text-align:center; color:var(--text-muted); padding:24px;">Belum ada data log.</td></tr>
               {% endfor %}
             </tbody>
           </table>

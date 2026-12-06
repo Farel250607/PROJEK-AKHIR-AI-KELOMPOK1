@@ -472,8 +472,7 @@
               <tr>
                 <th>ID</th>
                 <th>Waktu</th>
-                <th>Nama Anggota</th>
-                <th>ID Pseudonim</th>
+                <th>Nama &amp; ID Pseudonim</th>
                 <th>Jenis</th>
                 <th>Kategori</th>
                 <th>Pinjam/Telat</th>
@@ -487,9 +486,11 @@
               {% for row in history %}
               <tr data-label="{{ row.label }}">
                 <td style="font-family:var(--font-mono);">#{{ row.id }}</td>
-                <td style="color:var(--text-secondary);">{{ row.waktu }}</td>
-                <td style="font-weight:600; color:var(--text-primary);">{{ row.nama_anggota }}</td>
-                <td><code>{{ row.id_anggota_pseudonim }}</code></td>
+                <td style="color:var(--text-secondary); font-size:0.76rem;">{{ row.waktu[5:16] }}</td>
+                <td>
+                  <div style="font-weight:700; color:var(--text-primary);">{{ row.nama_anggota }}</div>
+                  <code style="font-size:0.71rem; color:var(--text-secondary);">{{ row.id_anggota_pseudonim }}</code>
+                </td>
                 <td style="text-transform:capitalize;">{{ row.jenis_anggota }}</td>
                 <td>{{ row.kategori_buku }}</td>
                 <td style="font-family:var(--font-mono);">{{ row.riwayat_telat }} / {{ row.riwayat_pinjam }}</td>
@@ -521,7 +522,7 @@
                 <td style="color:var(--text-secondary);">{{ row.catatan }}</td>
               </tr>
               {% else %}
-              <tr><td colspan="11" style="text-align:center; color:var(--text-muted); padding:24px;">Belum ada riwayat prediksi di SQLite.</td></tr>
+              <tr><td colspan="10" style="text-align:center; color:var(--text-muted); padding:24px;">Belum ada riwayat prediksi di SQLite.</td></tr>
               {% endfor %}
             </tbody>
           </table>

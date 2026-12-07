@@ -151,7 +151,19 @@ def add_styled_table(doc, headers, rows, widths, header_hex="1E3A8A", font_size=
     sp.paragraph_format.space_after = Pt(4)
 
 
-def add_role_card(doc, role_num: int, role_title: str, accent_hex: str, focus_summary: str, tasks: list, files: list, schedule: str, speaking_slot: str):
+def add_role_card(
+    doc,
+    role_num: int,
+    role_title: str,
+    accent_hex: str,
+    focus_summary: str,
+    simple_summary: str,
+    presentation_script: str,
+    tasks: list,
+    files: list,
+    schedule: str,
+    speaking_slot: str,
+):
     # Header banner box for each role
     tbl = doc.add_table(rows=1, cols=1)
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -174,6 +186,8 @@ def add_role_card(doc, role_num: int, role_title: str, accent_hex: str, focus_su
     sp = doc.add_paragraph()
     sp.paragraph_format.space_after = Pt(2)
 
+    add_body(doc, simple_summary, bold_prefix="Bahasa Sederhana (Inti Tugas): ")
+    add_body(doc, presentation_script, bold_prefix="Contoh Penjelasan Saat Presentasi: ")
     add_body(doc, schedule, bold_prefix="Jadwal PIC Utama: ")
     add_body(doc, speaking_slot, bold_prefix="Porsi Bicara Presentasi Akhir: ")
 
@@ -251,13 +265,13 @@ def build():
     add_h1(doc, "2. Daftar Anggota Kelompok 1 & Matriks Ringkasan 5 Peran")
     add_styled_table(
         doc,
-        ["No & Nama Anggota", "Peran", "Fokus Utama", "Tanggal PIC & Luaran"],
+        ["No & Nama Anggota", "Peran", "Bahasa Sederhana & Fokus Utama", "Tanggal PIC & Luaran"],
         [
-            ["1. Muhammad Farel Fresh Dani\n(NIM: 25343022)", "Ketua / PM", "Kebutuhan sirkulasi, manajemen proyek, arsitektur, & laporan akhir", "30 Nov, 1 Des, 3 Des (+12–14 Des)\nL1 Charter, L2 Desain, L3 Kanban, Laporan"],
-            ["2. [Isi Nama Anggota 2]\n(NIM: ...)", "Data Engineer", "Pembangkitan data, EDA distribusi, kamus data, & pseudonimisasi", "4 Des, 5 Des\npeminjaman_buku_pseudonim.csv, data/README.md"],
-            ["3. [Isi Nama Anggota 3]\n(NIM: ...)", "Model Engineer", "Pipeline ColumnTransformer, 5-fold CV, rekayasa fitur, tuning, threshold, FN/FP", "6 Des, 7 Des, 8 Des\nL4 Progres 1, CP2, src/features.py, train_and_evaluate.py"],
-            ["4. [Isi Nama Anggota 4]\n(NIM: ...)", "App / Integration Engineer", "Model joblib, Flask API /predict & /riwayat, LibraryAI UI (Desktop/Tab/HP), SQLite", "9 Des\nmodel_terlambat.joblib, app.py, index/riwayat.html"],
-            ["5. [Isi Nama Anggota 5]\n(NIM: ...)", "QA & Ethics Officer", "Uji 6 skenario, audit fairness, ablasi jarak_km, Model Card, konsistensi", "10 Des, 11 Des\nCP3 Demo, L5 Model Card, test_app_scenarios.py, Bab 3–5"],
+            ["1. Muhammad Farel Fresh Dani\n(NIM: 25343022)", "Ketua / PM", "Sutradara tim: menentukan 5 masalah perpustakaan, atur jadwal, arsitektur, & laporan akhir", "30 Nov, 1 Des, 3 Des (+12–14 Des)\nL1 Charter, L2 Desain, L3 Kanban, Laporan"],
+            ["2. [Isi Nama Anggota 2]\n(NIM: ...)", "Data Engineer", "Penyiap & pengaman data: buat 1.200 data, cek pola telat, & samarkan ID anggota", "4 Des, 5 Des\npeminjaman_buku_pseudonim.csv, data/README.md"],
+            ["3. [Isi Nama Anggota 3]\n(NIM: ...)", "Model Engineer", "Perakit otak AI: bandingkan 4 model, tambah rasio_telat, & setel threshold 0,44 agar akurat", "6 Des, 7 Des, 8 Des\nL4 Progres 1, CP2, src/features.py, train_and_evaluate.py"],
+            ["4. [Isi Nama Anggota 4]\n(NIM: ...)", "App / Integration Engineer", "Pembuat web petugas: bungkus AI jadi website Flask, tombol pengingat, & log SQLite", "9 Des\nmodel_terlambat.joblib, app.py, index/riwayat.html"],
+            ["5. [Isi Nama Anggota 5]\n(NIM: ...)", "QA & Ethics Officer", "Penguji & pengawas keadilan: tes 6 skenario web, audit keadilan mahasiswa vs dosen/staf, Model Card", "10 Des, 11 Des\nCP3 Demo, L5 Model Card, test_app_scenarios.py, Bab 3–5"],
         ],
         [1.45, 1.10, 2.05, 1.90],
         font_size=8.7,
@@ -271,6 +285,8 @@ def build():
         "Ketua / Project Manager (PM)",
         "1E3A8A",
         "Mengkoordinasikan kebutuhan pengguna perpustakaan, dokumen perencanaan (L1–L3), ritme kerja tim, dan penyusunan laporan teknis.",
+        "Ibarat sutradara & pengatur ritme tim. PM memastikan semua anggota paham masalah nyata di perpustakaan (kenapa buku sering telat balik saat UAS), membagi tugas 2 minggu agar tepat waktu, dan menjaga agar AI hanya dipakai untuk memberi pengingat awal — bukan memberi denda.",
+        "\"Tugas saya sebagai PM adalah memetakan masalah nyata petugas perpustakaan—di mana buku teks sering telat kembali saat UAS—lalu menyusun 5 ide masalah awal hingga menjadi 3 target terukur, merancang alur 4 lapisan sistem, serta mengoordinasikan jadwal dan laporan seluruh tim.\"",
         [
             ("Simulasi Wawancara Petugas Sirkulasi: ", "Mengidentifikasi masalah keterlambatan buku teks menjelang UAS dan memastikan ruang lingkup AI hanya untuk pengingat awal (bukan denda otomatis)."),
             ("Project Charter (L1): ", "Merumuskan 5 ide masalah awal, memfinalisasi 3 rumusan masalah terukur, dan menetapkan metrik utama (F1-score dengan Recall >= 0,70)."),
@@ -293,6 +309,8 @@ def build():
         "Data Engineer",
         "0F766E",
         "Menjamin kualitas data, eksplorasi proporsi keterlambatan per segmen, dokumentasi kamus data, dan privasi identitas anggota.",
+        "Ibarat penyiap & penjaga keamanan bahan baku. Data Engineer membuat 1.200 data transaksi peminjaman, memeriksa apakah ada data kosong atau keanehan pola (misal saat akhir semester tingkat telat naik ke 41,94%), lalu menyamarkan ID asli anggota menjadi kode acak agar privasi tetap aman.",
+        "\"Sebagai Data Engineer, saya menyiapkan 1.200 data peminjaman dengan 10 kolom, mengecek polanya—seperti lonjakan keterlambatan menjadi 41,94% menjelang UAS—serta menyamarkan ID anggota asli menjadi kode acak USR agar privasi peminjam terlindungi dan tidak bocor ke model.\"",
         [
             ("Menjalankan Kode Awal: ", "Membangkitkan dataset sintetis peminjaman_buku.csv (1.200 transaksi, proporsi terlambat 31,17% atau 374/1.200)."),
             ("Eksplorasi Data (EDA): ", "Menghitung proporsi keterlambatan per jenis_anggota (mahasiswa 32,55%, staf 30,91%, dosen 22,67%), per kategori_buku (teks 33,93%), akhir_semester (41,94%), serta memeriksa missing values (0) dan anggota baru riwayat_pinjam=0 (36 transaksi)."),
@@ -315,6 +333,8 @@ def build():
         "Model Engineer",
         "6D28D9",
         "Membangun Pipeline anti-data-leakage, membandingkan 4 model, melakukan perbaikan model, optimasi threshold, dan analisis kesalahan FN/FP.",
+        "Ibarat perakit & penyetel otak AI. Model Engineer menguji beberapa algoritma AI untuk mencari mana yang paling jitu menebak peminjam yang bakal telat tanpa curang melihat kunci jawaban (anti-data-leakage), lalu menambah hitungan rasio terlambat dan menurunkan ambang batas ke 0,44 supaya 76% kasus telat berhasil tertangkap.",
+        "\"Sebagai Model Engineer, saya membandingkan 4 algoritma AI di dalam Pipeline agar data ujian tidak bocor. Logistic Regression terpilih lalu saya tingkatkan dengan fitur rasio keterlambatan dan batas keputusan 0,44 sehingga 76% peminjam berisiko terlambat bisa terdeteksi sejak awal.\"",
         [
             ("Pipeline ColumnTransformer: ", "Membungkus OneHotEncoder(handle_unknown='ignore') untuk fitur kategorik dan StandardScaler() untuk fitur numerik di dalam Pipeline setelah train_test_split (80/20 stratified)."),
             ("Validasi Silang 4 Model Awal (L4): ", "Menjalankan 5-fold Stratified CV pada Baseline (F1=0,000), LogReg (P=0,447; R=0,632; F1=0,521), RandomForest (F1=0,414), dan MLP (F1=0,346), serta membuat confusion matrix model terbaik awal."),
@@ -337,6 +357,8 @@ def build():
         "App / Integration Engineer",
         "B45309",
         "Mengemas model terlatih ke dalam layanan web Flask yang siap digunakan petugas sirkulasi dengan penyimpanan log SQLite dan validasi input.",
+        "Ibarat pembuat wadah & tampilan web untuk petugas. Otak AI yang sudah pintar dibungkus menjadi halaman web Flask yang mudah diklik petugas perpustakaan: tinggal isi data pinjaman, langsung keluar skor risikonya, tombol 'Kirim Pengingat' menyala kalau berisiko, riwayatnya tersimpan di database, dan salah ketik langsung ditolak dengan peringatan jelas.",
+        "\"Sebagai App/Integration Engineer, saya membungkus model AI menjadi website Flask siap pakai untuk petugas sirkulasi. Petugas cukup mengisi form peminjaman untuk melihat risiko telat, mengirim pengingat awal, mencari riwayat transaksi di database SQLite, serta sistem otomatis menolak input yang tidak valid.\"",
         [
             ("Serialisasi Model (Joblib): ", "Menyimpan keseluruhan Pipeline terlatih (termasuk FeatureEngineer dan ColumnTransformer) beserta threshold 0,44 ke models/model_terlambat.joblib."),
             ("Endpoint API Flask: ", "Membangun POST /predict (menerima JSON dan form HTML, mengembalikan probabilitas, label terlambat/tidak terlambat, dan status tombol pengingat) serta GET /riwayat (menampilkan 20 prediksi terakhir dari SQLite)."),
@@ -359,6 +381,8 @@ def build():
         "QA & Ethics Officer",
         "BE123C",
         "Memastikan keandalan sistem lewat 6 skenario uji, mengaudit keadilan model, menyusun Model Card, dan menjaga konsistensi seluruh angka.",
+        "Ibarat penguji kelayakan & pengawas keadilan. QA mengetes web dengan 6 kondisi nyata (termasuk input salah dan anggota baru tanpa riwayat) sampai lulus semua, lalu memeriksa apakah AI memperlakukan mahasiswa, dosen, dan staf secara adil—serta membuktikan bahwa menghapus fitur jarak rumah membuat prediksi jauh lebih adil.",
+        "\"Sebagai QA & Ethics Officer, saya menguji web dengan 6 skenario wajib hingga 100% lulus, lalu mengaudit keadilan model antar mahasiswa, dosen, dan staf. Kami menemukan bahwa menghapus fitur jarak tempat tinggal menekan ketimpangan recall menjadi 0,0037 dan melarang pemakaian skor ini untuk denda otomatis.\"",
         [
             ("Pengujian 6 Skenario Aplikasi: ", "Mengotomatiskan dan mendokumentasikan 6 skenario uji (anggota berisiko, tepat waktu, anggota baru riwayat=0, input tidak valid HTTP 400, kategori baru 'majalah', dan 5 log berturut-turut di /riwayat) — hasil 6/6 LULUS."),
             ("Audit Fairness per jenis_anggota: ", "Mengevaluasi Recall dan FPR untuk mahasiswa, dosen, dan staf (OOF selisih recall 0,1868; Test 0,2761 akibat sampel positif dosen hanya 4 kasus) serta menganalisis dampak FPR mahasiswa yang lebih tinggi."),

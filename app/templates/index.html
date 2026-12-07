@@ -195,17 +195,9 @@
               <li>{{ err }}</li>
               {% endfor %}
             </ul>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn-chip" onclick="registerCurrentMember()">
-                ➕ Daftarkan ID &amp; Nama Ini Sekarang
-              </button>
-              <button type="button" class="btn-chip" onclick="lookupMemberById()">
-                🔍 Cek Pemilik ID
-              </button>
-              <button type="button" class="btn-chip" onclick="useSuggestedId()">
-                ✨ Pakai Saran ID Baru ({{ next_id }})
-              </button>
-            </div>
+            <button type="button" class="btn-chip" onclick="useSuggestedId()">
+              ✨ Pakai Saran ID Baru ({{ next_id }})
+            </button>
           </div>
           {% endif %}
 
@@ -217,23 +209,16 @@
                   <button type="button" class="live-ratio-pill" style="background:none; border:none; padding:0; cursor:pointer;" onclick="assignFreshId()">🔄 Saran ID Baru</button>
                 </label>
                 <input class="well-input" type="text" id="id_anggota" name="id_anggota"
-                       placeholder="Contoh: A10501 atau {{ next_id }}" value="{{ form_data.get('id_anggota', 'A10501') }}" oninput="checkIdStatusHint()" />
+                       placeholder="Contoh: A10501 atau {{ next_id }}" value="{{ form_data.get('id_anggota', 'A10501') }}" oninput="checkIdStatusHint(true)" />
+                <span id="memberStatusHint" class="text-sec" style="font-size:0.74rem; margin-top:5px;">
+                  ID baru otomatis didaftarkan; ID lama harus sesuai nama awal.
+                </span>
               </div>
 
               <div class="form-group">
-                <label for="nama_anggota">Nama Anggota <span>Harus sama dengan pemilik awal ID</span></label>
+                <label for="nama_anggota">Nama Anggota <span>Sesuai pemilik awal ID</span></label>
                 <input class="well-input" type="text" id="nama_anggota" name="nama_anggota"
                        placeholder="Contoh: Rizky Pratama" value="{{ form_data.get('nama_anggota', 'Rizky Pratama') }}" />
-              </div>
-
-              <div class="form-group full" style="flex-direction:row; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:var(--bg-well); padding:8px 12px; border-radius:10px; border:1px solid var(--border-subtle);">
-                <span id="memberStatusHint" class="text-sec" style="font-size:0.78rem;">
-                  Anggota baru harus didaftarkan terlebih dahulu (1 ID = 1 Nama permanen).
-                </span>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                  <button type="button" class="btn-chip" onclick="lookupMemberById()">🔍 Cek / Isi dari ID</button>
-                  <button type="button" class="btn-chip" onclick="registerCurrentMember()">➕ Daftarkan Anggota Baru</button>
-                </div>
               </div>
 
               <div class="form-group full">
@@ -586,7 +571,7 @@
 
       updateLiveRatio();
       syncKategoriPills();
-      checkIdStatusHint();
+      checkIdStatusHint(false);
 
       // Gulir mulus & tampilkan notifikasi toast jelas bila ada error atau hasil prediksi
       if (document.body.dataset.hasError === '1') {
@@ -681,12 +666,12 @@
       const nextId = document.body.dataset.nextId || 'A10511';
       document.getElementById('id_anggota').value = nextId;
       document.getElementById('id_anggota').classList.remove('input-error');
-      checkIdStatusHint();
-      showToast('🆔 Saran ID baru ' + nextId + ' dimasukkan. Isi Nama lalu klik "➕ Daftarkan Anggota Baru".');
+      checkIdStatusHint(false);
+      showToast('🆔 ID baru ' + nextId + ' siap digunakan. Isi Nama Anggota lalu langsung klik Hitung Risiko.');
     }
 
     let hintTimer = null;
-    function checkIdStatusHint() {
+    function checkIdStatusHint(autoFillExisting = true) {
       clearTimeout(hintTimer);
       hintTimer = setTimeout(async () => {
         const rid = (document.getElementById('id_anggota').value || '').trim();
@@ -696,57 +681,19 @@
         const data = await res.json();
         if (data.found && data.member) {
           hintEl.innerHTML = '<span class="text-emerald">✓ ID terdaftar milik: <strong>' + data.member.nama_anggota + '</strong> (' + data.member.jenis_anggota + ')</span>';
+          // Menyesuaikan Nama & Jenis Anggota secara otomatis saat ID yang sudah terdaftar diketik
+          if (autoFillExisting) {
+            document.getElementById('nama_anggota').value = data.member.nama_anggota;
+            const idxMap = { mahasiswa: 0, dosen: 1, staf: 2 };
+            const btns = document.querySelectorAll('#segJenis .seg-btn');
+            if (idxMap[data.member.jenis_anggota] !== undefined) {
+              selectJenis(data.member.jenis_anggota, btns[idxMap[data.member.jenis_anggota]]);
+            }
+          }
         } else {
-          hintEl.innerHTML = '<span class="txt-late">• ID belum terdaftar — wajib klik <strong>➕ Daftarkan Anggota Baru</strong> terlebih dahulu.</span>';
+          hintEl.innerHTML = '<span class="text-cyan">• ID baru — otomatis tersimpan atas nama di samping saat prediksi.</span>';
         }
       }, 180);
-    }
-
-    async function lookupMemberById() {
-      const rid = (document.getElementById('id_anggota').value || '').trim();
-      if (!rid) {
-        showToast('⚠️ Masukkan ID Anggota yang ingin dicari (mis. A10501).', true);
-        return;
-      }
-      const res = await fetch('/api/anggota?q=' + encodeURIComponent(rid));
-      const data = await res.json();
-      if (data.found && data.member) {
-        document.getElementById('nama_anggota').value = data.member.nama_anggota;
-        const idxMap = { mahasiswa: 0, dosen: 1, staf: 2 };
-        const btns = document.querySelectorAll('#segJenis .seg-btn');
-        if (idxMap[data.member.jenis_anggota] !== undefined) {
-          selectJenis(data.member.jenis_anggota, btns[idxMap[data.member.jenis_anggota]]);
-        }
-        document.getElementById('id_anggota').classList.remove('input-error');
-        checkIdStatusHint();
-        showToast('✅ Ditemukan: ' + data.member.nama_anggota + ' (' + data.member.id_anggota_pseudonim + ').');
-      } else {
-        checkIdStatusHint();
-        showToast('⚠️ ID "' + rid + '" belum terdaftar. Silakan isi Nama & klik "➕ Daftarkan Anggota Baru".', true);
-      }
-    }
-
-    async function registerCurrentMember() {
-      const rid = (document.getElementById('id_anggota').value || '').trim();
-      const nama = (document.getElementById('nama_anggota').value || '').trim();
-      const jenis = (document.getElementById('jenis_anggota').value || 'mahasiswa').trim();
-      const res = await fetch('/anggota', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id_anggota: rid, nama_anggota: nama, jenis_anggota: jenis })
-      });
-      const data = await res.json();
-      if (res.ok) {
-        if (data.next_id) document.body.dataset.nextId = data.next_id;
-        document.getElementById('id_anggota').classList.remove('input-error');
-        const errBox = document.getElementById('errorAlertBox');
-        if (errBox) errBox.style.display = 'none';
-        checkIdStatusHint();
-        showToast('✅ Anggota "' + data.member.nama_anggota + '" (ID: ' + rid + ') berhasil didaftarkan! Sekarang silakan klik Hitung Risiko.');
-      } else {
-        const errText = (data.errors && data.errors[0]) || 'Gagal mendaftarkan anggota.';
-        showToast('⚠️ ' + errText, true);
-      }
     }
 
     function fillPreset(mode) {
@@ -788,7 +735,7 @@
         showToast('Preset Skenario 3 (A10503 — Anggota Baru riwayat=0) dimuat.');
       }
       updateLiveRatio();
-      checkIdStatusHint();
+      checkIdStatusHint(false);
     }
 
     async function kirimPengingatBtn(btnEl) {

@@ -167,6 +167,8 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
                         f"ID Anggota '{raw_id}' belum didaftarkan! Silakan buat/daftarkan ID dan Nama Anggota "
                         f"terlebih dahulu melalui tombol 'Daftarkan Anggota Baru' sebelum melakukan transaksi."
                     )
+                if not nama_raw and not auto_register_new:
+                    errors.append("Nama Anggota wajib diisi untuk pendaftaran ID baru.")
                 nama_final = nama_raw or "Anggota Perpustakaan"
 
         if not jenis_anggota:
@@ -532,9 +534,9 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         if payload is None:
             payload = {}
 
-        # API JSON otomatis mendaftarkan anggota baru jika valid (menjaga kompatibilitas Skenario 1-6),
-        # sedangkan Form Web mewajibkan pendaftaran awal terlebih dahulu agar tidak asal input ID.
-        parsed, errors = validate_and_parse(payload, auto_register_new=wants_json)
+        # Otomatis mendaftarkan ID baru pada penggunaan pertama (1 ID = 1 Nama permanen),
+        # dan menolak jika ID sudah ada namun namanya berbeda dengan pemilik awal.
+        parsed, errors = validate_and_parse(payload, auto_register_new=True)
         if errors:
             if wants_json:
                 return jsonify({"status": "error", "errors": errors}), 400

@@ -91,7 +91,7 @@
             </thead>
             <tbody>
               {% for row in history %}
-              <tr data-label="{{ row.label }}">
+              <tr data-label="{{ row.label }}" data-pseudonim="{{ row.id_anggota_pseudonim }}">
                 <td class="mono">#{{ row.id }}</td>
                 <td class="time-sm">{{ row.waktu[5:16] }}</td>
                 <td>
@@ -199,34 +199,48 @@
         const list = (pseudoList || []).map(p => p.toLowerCase());
         document.querySelectorAll('#historyTable tbody tr').forEach(tr => {
           const lbl = tr.getAttribute('data-label') || '';
-          const text = tr.innerText.toLowerCase();
-          const matchPseudo = list.some(p => text.includes(p));
+          const pseudo = (tr.getAttribute('data-pseudonim') || '').toLowerCase();
+          // Wajib pakai textContent (bukan innerText) karena innerText kosong saat baris sedang display:none
+          const text = (tr.textContent || '').toLowerCase();
+          const matchPseudo = list.some(p => pseudo === p || text.includes(p));
           const matchQ = !q || text.includes(q) || matchPseudo;
           const matchF = flt === 'all' || lbl === flt;
           tr.style.display = (matchQ && matchF) ? '' : 'none';
         });
       };
 
-      applyFilter([]);
-      if (!q && badge) {
-        badge.textContent = 'Cari nama, ID Anggota (mis. A10501), atau ID Pseudonim (USR-...)';
+      if (!q) {
+        applyFilter([]);
+        if (badge) {
+          badge.textContent = 'Cari nama, ID Anggota (mis. A10501), atau ID Pseudonim (USR-...)';
+        }
         return;
       }
+
       if (q.length >= 2) {
         clearTimeout(searchTimer);
         searchTimer = setTimeout(async () => {
-          const res = await fetch('/api/anggota?q=' + encodeURIComponent(q));
-          const data = await res.json();
-          const list = (data && data.pseudonyms && data.pseudonyms.length) ? data.pseudonyms : (data && data.pseudonim ? [data.pseudonim] : []);
-          applyFilter(list);
-          if (badge) {
-            if (data && data.found && data.member) {
-              badge.innerHTML = 'Cocok: <strong class="text-cyan">' + data.member.nama_anggota + '</strong> → <code>' + data.member.id_anggota_pseudonim + '</code>';
-            } else if (data && data.pseudonim) {
-              badge.innerHTML = 'Hasil pseudonim dari ID: <code>' + data.pseudonim + '</code>';
+          try {
+            const res = await fetch('/api/anggota?q=' + encodeURIComponent(q));
+            const data = await res.json();
+            const list = (data && data.pseudonyms && data.pseudonyms.length)
+              ? data.pseudonyms
+              : (data && data.pseudonim ? [data.pseudonim] : []);
+            applyFilter(list);
+            if (badge) {
+              if (data && data.found && data.member) {
+                const kodeInfo = data.member.id_anggota_kode ? (data.member.id_anggota_kode + ' · ') : '';
+                badge.innerHTML = 'Cocok: <strong class="text-cyan">' + kodeInfo + data.member.nama_anggota + '</strong> → <code>' + data.member.id_anggota_pseudonim + '</code>';
+              } else if (data && data.pseudonim) {
+                badge.innerHTML = 'Hasil pseudonim dari ID: <code>' + data.pseudonim + '</code>';
+              }
             }
+          } catch (_e) {
+            applyFilter([]);
           }
-        }, 120);
+        }, 80);
+      } else {
+        applyFilter([]);
       }
     }
     function openModal() { document.getElementById('ethicsModal').classList.add('open'); }

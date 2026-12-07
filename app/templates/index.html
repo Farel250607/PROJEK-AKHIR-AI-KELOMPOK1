@@ -9,7 +9,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='white' font-size='16' font-family='sans-serif' font-weight='bold'%3EAI%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}" />
 </head>
-<body data-has-result="{{ '1' if (result or errors) else '0' }}">
+<body data-has-result="{{ '1' if (result or errors) else '0' }}" data-next-id="{{ next_id }}">
   <!-- Backdrop gelap untuk menutup laci sidebar di HP & Tablet -->
   <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
 
@@ -201,9 +201,12 @@
           <form method="POST" action="/predict" id="predictForm">
             <div class="form-grid">
               <div class="form-group">
-                <label for="id_anggota">ID Anggota <span>Otomatis Pseudonim</span></label>
+                <label for="id_anggota">
+                  ID Anggota (Unik)
+                  <button type="button" class="live-ratio-pill" style="background:none; border:none; padding:0; cursor:pointer;" onclick="assignFreshId()">🔄 ID Baru</button>
+                </label>
                 <input class="well-input" type="text" id="id_anggota" name="id_anggota"
-                       placeholder="Contoh: A10501" value="{{ form_data.get('id_anggota', 'A10501') }}" />
+                       placeholder="Contoh: {{ next_id }}" value="{{ form_data.get('id_anggota', next_id) }}" />
               </div>
 
               <div class="form-group">
@@ -633,9 +636,21 @@
       document.getElementById('liveRatioLabel').textContent = 'rasio: ' + r;
     }
 
+    function assignFreshId() {
+      const baseId = document.body.dataset.nextId || 'A10501';
+      const curVal = (document.getElementById('id_anggota').value || '').trim();
+      if (curVal !== baseId) {
+        document.getElementById('id_anggota').value = baseId;
+      } else {
+        const rnd = Math.floor(10600 + Math.random() * 8900);
+        document.getElementById('id_anggota').value = 'A' + rnd;
+      }
+    }
+
     function fillPreset(mode) {
+      const uniqueId = document.body.dataset.nextId || ('A' + Math.floor(10600 + Math.random() * 8900));
       if (mode === 'risk') {
-        document.getElementById('id_anggota').value = 'A10501';
+        document.getElementById('id_anggota').value = uniqueId;
         document.getElementById('nama_anggota').value = 'Rizky Pratama';
         selectJenis('mahasiswa', document.querySelectorAll('#segJenis .seg-btn')[0]);
         selectKategori('teks', document.querySelectorAll('#segKat .seg-btn')[0]);
@@ -647,7 +662,7 @@
         document.getElementById('jarak_km').value = 12.0;
         showToast('Preset Skenario 1 (Anggota Berisiko) dimuat.');
       } else if (mode === 'ontime') {
-        document.getElementById('id_anggota').value = 'A10502';
+        document.getElementById('id_anggota').value = uniqueId;
         document.getElementById('nama_anggota').value = 'Dr. Ahmad Fauzi';
         selectJenis('dosen', document.querySelectorAll('#segJenis .seg-btn')[1]);
         selectKategori('referensi', document.querySelectorAll('#segKat .seg-btn')[1]);
@@ -659,7 +674,7 @@
         document.getElementById('jarak_km').value = 3.0;
         showToast('Preset Skenario 2 (Tepat Waktu) dimuat.');
       } else if (mode === 'new') {
-        document.getElementById('id_anggota').value = 'A10503';
+        document.getElementById('id_anggota').value = uniqueId;
         document.getElementById('nama_anggota').value = 'Siti Rahmawati';
         selectJenis('mahasiswa', document.querySelectorAll('#segJenis .seg-btn')[0]);
         selectKategori('fiksi', document.querySelectorAll('#segKat .seg-btn')[2]);

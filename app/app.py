@@ -71,13 +71,37 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         ).hexdigest()
         return f"USR-{digest[:12].upper()}"
 
+    def get_existing_pseudonyms() -> set[str]:
+        """Mengambil seluruh id_anggota_pseudonim yang sudah tersimpan di SQLite."""
+        with sqlite3.connect(app.config["DB_PATH"]) as conn:
+            rows = conn.execute("SELECT id_anggota_pseudonim FROM log_prediksi").fetchall()
+        return {r[0] for r in rows}
+
+    def get_next_unique_id() -> str:
+        """Menghasilkan saran ID anggota unik berikutnya (mis. A10501, A10502, ...) agar tidak tumpang tindih."""
+        existing = get_existing_pseudonyms()
+        num = 10501
+        while True:
+            candidate = f"A{num}"
+            if pseudonymize_id(candidate) not in existing:
+                return candidate
+            num += 1
+
     def validate_and_parse(payload: dict):
-        """Memvalidasi tipe & rentang seluruh field input transaksi; mengembalikan daftar error (HTTP 400) bila tidak valid."""
+        """Memvalidasi tipe, rentang, dan keunikan id_anggota; mengembalikan error (HTTP 400) bila tidak valid/duplikat."""
         errors = []
 
         raw_id = str(payload.get("id_anggota", "")).strip()
         if not raw_id:
-            raw_id = "ANONIM"
+            errors.append(f"Field 'id_anggota' wajib diisi dan tidak boleh kosong (saran ID unik: {get_next_unique_id()}).")
+            pseudonim = ""
+        else:
+            pseudonim = pseudonymize_id(raw_id)
+            if pseudonim in get_existing_pseudonyms():
+                errors.append(
+                    f"ID Anggota '{raw_id}' ({pseudonim}) sudah terdaftar di log! "
+                    f"Gunakan ID unik lain agar tidak tumpang tindih (saran: {get_next_unique_id()})."
+                )
 
         # Nama anggota bersifat opsional untuk tampilan meja petugas (tidak dipakai sebagai fitur model ML)
         nama_anggota = str(payload.get("nama_anggota", "")).strip()
@@ -160,7 +184,7 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             return None, errors
 
         parsed = {
-            "id_anggota_pseudonim": pseudonymize_id(raw_id),
+            "id_anggota_pseudonim": pseudonim,
             "nama_anggota": nama_anggota[:60],
             "jenis_anggota": jenis_anggota,
             "kategori_buku": kategori_buku,
@@ -369,6 +393,7 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             "result": result,
             "errors": errors or [],
             "form_data": form_data or {},
+            "next_id": get_next_unique_id(),
             "history": fetch_recent_history(20),
             "db_stats": fetch_db_stats(),
             "eval_summary": app.config["EVAL_SUMMARY"],
@@ -404,7 +429,10 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         if wants_json:
             return jsonify(res), 200
 
-        return render_template("index.html", **get_view_context(result=res, form_data=payload))
+        # Siapkan ID unik berikutnya pada form agar pengiriman berikutnya tidak bentrok
+        next_form = dict(payload)
+        next_form["id_anggota"] = get_next_unique_id()
+        return render_template("index.html", **get_view_context(result=res, form_data=next_form))
 
     @app.get("/riwayat")
     def riwayat():
@@ -470,6 +498,29 @@ def init_db(db_path: str) -> None:
             conn.execute(
                 "ALTER TABLE log_prediksi ADD COLUMN nama_anggota TEXT NOT NULL DEFAULT 'Anggota Perpustakaan'"
             )
+
+        # Pastikan data lama yang sempat memiliki pseudonim duplikat dirapikan agar unik
+        rows = conn.execute("SELECT id, id_anggota_pseudonim FROM log_prediksi ORDER BY id ASC").fetchall()
+        seen: set[str] = set()
+        next_num = 10501
+        for rid, pseudo in rows:
+            if pseudo in seen:
+                while True:
+                    cand_raw = f"A{next_num}"
+                    next_num += 1
+                    salt = os.environ.get("LIBRARY_PSEUDO_SALT", DEFAULT_DEV_SALT)
+                    cand_p = "USR-" + hmac.new(salt.encode("utf-8"), cand_raw.encode("utf-8"), hashlib.sha256).hexdigest()[:12].upper()
+                    if cand_p not in seen:
+                        conn.execute("UPDATE log_prediksi SET id_anggota_pseudonim = ? WHERE id = ?", (cand_p, rid))
+                        seen.add(cand_p)
+                        break
+            else:
+                seen.add(pseudo)
+
+        # Kunci keunikan ID di level SQLite agar tidak mungkin ada ID tumpang tindih
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_pseudonim ON log_prediksi(id_anggota_pseudonim)"
+        )
         conn.commit()
 
 

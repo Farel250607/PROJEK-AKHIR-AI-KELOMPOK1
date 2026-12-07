@@ -52,7 +52,6 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
     )
     app.config["DB_PATH"] = str(db_path or DB_PATH)
     app.config["MODEL_PATH"] = str(model_path or MODEL_PATH)
-    app.config["TEMPLATES_AUTO_RELOAD"] = True
 
     # Muat artefak pipeline ML terlatih beserta threshold optimal (t*=0.44)
     artifact = joblib.load(app.config["MODEL_PATH"])

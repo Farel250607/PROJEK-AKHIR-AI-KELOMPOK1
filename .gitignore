@@ -10,5 +10,6 @@ data/peminjaman_buku.csv
 tests/test_prediksi_log.db
 app/prediksi_log.db
 
-# File sementara Word
+# File sementara Word & arsip lokal
 ~$*.docx
+*.zip

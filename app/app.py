@@ -115,8 +115,8 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         with sqlite3.connect(app.config["DB_PATH"]) as conn:
             conn.execute(
-                "INSERT INTO anggota_master (id_anggota_pseudonim, nama_anggota, jenis_anggota, dibuat_pada) VALUES (?, ?, ?, ?)",
-                (pseudonim, nm[:60], jn, now),
+                "INSERT INTO anggota_master (id_anggota_pseudonim, id_anggota_kode, nama_anggota, jenis_anggota, dibuat_pada) VALUES (?, ?, ?, ?, ?)",
+                (pseudonim, rid[:30], nm[:60], jn, now),
             )
             conn.commit()
         return {
@@ -501,26 +501,40 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
 
     @app.get("/api/anggota")
     def api_lookup_member():
-        """Mencari anggota terdaftar & mengembalikan pseudonim dari input ID mentah (untuk pencarian & autofill)."""
+        """Mencari anggota & daftar pseudonim dari ID (penuh/sebagian), pseudonim USR-..., atau nama."""
         q = str(request.args.get("q", "")).strip()
         if not q:
-            return jsonify({"found": False, "pseudonim": "", "member": None}), 200
+            return jsonify({"found": False, "pseudonim": "", "pseudonyms": [], "member": None}), 200
         pseudonim_from_raw = pseudonymize_id(q)
         member = get_member_by_pseudonim(pseudonim_from_raw)
         if not member and q.upper().startswith("USR-"):
             member = get_member_by_pseudonim(q.upper())
-        if not member:
-            with sqlite3.connect(app.config["DB_PATH"]) as conn:
-                conn.row_factory = sqlite3.Row
-                row = conn.execute(
-                    "SELECT id_anggota_pseudonim, nama_anggota, jenis_anggota, dibuat_pada "
-                    "FROM anggota_master WHERE LOWER(nama_anggota) LIKE ? LIMIT 1",
-                    (f"%{q.lower()}%",),
-                ).fetchone()
-                member = dict(row) if row else None
+
+        matched_pseudonyms = {pseudonim_from_raw}
+        with sqlite3.connect(app.config["DB_PATH"]) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                """
+                SELECT id_anggota_pseudonim, id_anggota_kode, nama_anggota, jenis_anggota, dibuat_pada
+                FROM anggota_master
+                WHERE id_anggota_pseudonim = ?
+                   OR UPPER(id_anggota_pseudonim) LIKE ?
+                   OR UPPER(COALESCE(id_anggota_kode, '')) LIKE ?
+                   OR LOWER(nama_anggota) LIKE ?
+                ORDER BY dibuat_pada DESC
+                LIMIT 20
+                """,
+                (pseudonim_from_raw, f"%{q.upper()}%", f"%{q.upper()}%", f"%{q.lower()}%"),
+            ).fetchall()
+            for r in rows:
+                matched_pseudonyms.add(r["id_anggota_pseudonim"])
+            if not member and rows:
+                member = dict(rows[0])
+
         return jsonify({
             "found": member is not None,
             "pseudonim": member["id_anggota_pseudonim"] if member else pseudonim_from_raw,
+            "pseudonyms": sorted(matched_pseudonyms),
             "member": member,
         }), 200
 
@@ -587,6 +601,47 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             return jsonify({"status": "error", "message": "Log tidak ditemukan atau bukan transaksi berisiko."}), 400
         return jsonify({"status": "ok", "log_id": log_id, "message": "Pengingat lebih awal berhasil dijadwalkan untuk dikirim."}), 200
 
+    @app.route("/hapus-log/<int:log_id>", methods=["POST", "DELETE"])
+    def hapus_log(log_id: int):
+        """Menghapus 1 baris log dan mereset sqlite_sequence agar ID berikutnya melanjutkan data sebelumnya."""
+        with sqlite3.connect(app.config["DB_PATH"]) as conn:
+            row = conn.execute(
+                "SELECT id_anggota_pseudonim FROM log_prediksi WHERE id = ?",
+                (log_id,),
+            ).fetchone()
+            if not row:
+                return jsonify({"status": "error", "message": f"Log #{log_id} tidak ditemukan."}), 404
+
+            pseudo = row[0]
+            conn.execute("DELETE FROM log_prediksi WHERE id = ?", (log_id,))
+
+            # Reset counter AUTOINCREMENT ke MAX(id) yang tersisa agar data baru melanjutkan dari data sebelumnya
+            max_row = conn.execute("SELECT COALESCE(MAX(id), 0) FROM log_prediksi").fetchone()
+            max_id = int(max_row[0]) if max_row else 0
+            conn.execute(
+                "UPDATE sqlite_sequence SET seq = ? WHERE name = 'log_prediksi'",
+                (max_id,),
+            )
+
+            # Jika anggota tersebut tidak punya log tersisa, bersihkan dari anggota_master agar ID dapat dipakai ulang
+            rem = conn.execute(
+                "SELECT COUNT(*) FROM log_prediksi WHERE id_anggota_pseudonim = ?",
+                (pseudo,),
+            ).fetchone()[0]
+            if rem == 0:
+                conn.execute("DELETE FROM anggota_master WHERE id_anggota_pseudonim = ?", (pseudo,))
+
+            conn.commit()
+
+        return jsonify({
+            "status": "ok",
+            "deleted_id": log_id,
+            "next_seq": max_id + 1,
+            "db_stats": fetch_db_stats(),
+            "next_id": get_next_unique_id(),
+            "message": f"Log #{log_id} dihapus. Data baru berikutnya akan dimulai dari #{max_id + 1}.",
+        }), 200
+
     return app
 
 
@@ -630,12 +685,16 @@ def init_db(db_path: str) -> None:
             """
             CREATE TABLE IF NOT EXISTS anggota_master (
                 id_anggota_pseudonim TEXT PRIMARY KEY,
+                id_anggota_kode TEXT DEFAULT '',
                 nama_anggota TEXT NOT NULL,
                 jenis_anggota TEXT NOT NULL,
                 dibuat_pada TEXT NOT NULL
             )
             """
         )
+        m_cols = [r[1] for r in conn.execute("PRAGMA table_info(anggota_master)").fetchall()]
+        if "id_anggota_kode" not in m_cols:
+            conn.execute("ALTER TABLE anggota_master ADD COLUMN id_anggota_kode TEXT DEFAULT ''")
 
         # Lepaskan index unik di log_prediksi agar 1 anggota terdaftar bisa meminjam berkali-kali
         conn.execute("DROP INDEX IF EXISTS idx_unique_pseudonim")
@@ -646,7 +705,7 @@ def init_db(db_path: str) -> None:
         ).fetchall()
         for pseudo, nm, jn, wkt in existing_logs:
             conn.execute(
-                "INSERT OR IGNORE INTO anggota_master (id_anggota_pseudonim, nama_anggota, jenis_anggota, dibuat_pada) VALUES (?, ?, ?, ?)",
+                "INSERT OR IGNORE INTO anggota_master (id_anggota_pseudonim, id_anggota_kode, nama_anggota, jenis_anggota, dibuat_pada) VALUES (?, '', ?, ?, ?)",
                 (pseudo, nm, jn, wkt),
             )
         conn.commit()

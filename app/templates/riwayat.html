@@ -67,11 +67,11 @@
         <div class="table-toolbar">
           <div>
             <h2 style="margin:0; font-size:1.12rem;">Riwayat 20 Prediksi Terakhir (Log SQLite)</h2>
-            <span style="font-size:0.79rem; color:var(--text-muted);">Seluruh identitas anggota tersimpan sebagai pseudonim HMAC-SHA256</span>
+            <span id="searchLookupBadge" style="font-size:0.79rem; color:var(--text-muted);">Cari nama, ID Anggota (mis. A10501), atau ID Pseudonim (USR-...)</span>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%; max-width:420px;">
-            <input class="well-input" type="text" id="logSearch" placeholder="Cari nama atau ID (mis. A10501)..."
-                   style="padding:7px 12px; font-size:0.82rem; flex:1 1 160px;" oninput="filterHistory()" />
+          <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%; max-width:440px;">
+            <input class="well-input" type="text" id="logSearch" placeholder="Cari ID (A10501), pseudonim (USR-...), atau nama..."
+                   style="padding:7px 12px; font-size:0.82rem; flex:1 1 180px;" oninput="filterHistory()" />
             <select class="well-input" id="logFilter" style="padding:7px 10px; font-size:0.82rem; flex:0 1 160px;" onchange="filterHistory()">
               <option value="all">Semua Status</option>
               <option value="terlambat">Hanya Terlambat</option>
@@ -86,7 +86,7 @@
               <tr>
                 <th>ID</th><th>Waktu</th><th>Nama &amp; Pseudonim</th><th>Anggota</th>
                 <th>Kategori</th><th>Buku</th><th>Batas</th><th>Telat/Pinjam</th>
-                <th>UAS</th><th>Jarak</th><th>Probabilitas</th><th>Label</th><th>Catatan</th>
+                <th>UAS</th><th>Jarak</th><th>Probabilitas</th><th>Label</th><th>Catatan</th><th>Hapus</th>
               </tr>
             </thead>
             <tbody>
@@ -119,9 +119,12 @@
                   </span>
                 </td>
                 <td class="text-sec">{{ row.catatan }}</td>
+                <td>
+                  <button type="button" class="btn-chip btn-del-sm" title="Hapus Log #{{ row.id }}" data-log-id="{{ row.id }}" onclick="hapusLogBtn(this)">🗑️</button>
+                </td>
               </tr>
               {% else %}
-              <tr><td colspan="13" style="text-align:center; color:var(--text-muted); padding:24px;">Belum ada data log.</td></tr>
+              <tr><td colspan="14" style="text-align:center; color:var(--text-muted); padding:24px;">Belum ada data log.</td></tr>
               {% endfor %}
             </tbody>
           </table>
@@ -170,27 +173,58 @@
       localStorage.setItem('libraryai_theme', isLight ? 'light' : 'dark');
       document.getElementById('themeToggle').textContent = isLight ? '🌙 Gelap' : '☀️ Terang';
     }
+    async function hapusLogBtn(btnEl) {
+      const logId = btnEl.dataset.logId;
+      if (!confirm('Hapus Log #' + logId + '? Data baru berikutnya akan melanjutkan dari ID terakhir yang tersisa.')) {
+        return;
+      }
+      const res = await fetch('/hapus-log/' + logId, { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        const tr = btnEl.closest('tr');
+        if (tr) tr.remove();
+        alert(data.message);
+      } else {
+        alert(data.message || 'Gagal menghapus log.');
+      }
+    }
+
     let searchTimer = null;
     function filterHistory() {
       const q = (document.getElementById('logSearch').value || '').trim().toLowerCase();
       const flt = document.getElementById('logFilter').value;
-      const applyFilter = (resolvedPseudo) => {
+      const badge = document.getElementById('searchLookupBadge');
+
+      const applyFilter = (pseudoList) => {
+        const list = (pseudoList || []).map(p => p.toLowerCase());
         document.querySelectorAll('#historyTable tbody tr').forEach(tr => {
           const lbl = tr.getAttribute('data-label') || '';
           const text = tr.innerText.toLowerCase();
-          const matchQ = !q || text.includes(q) || (resolvedPseudo && text.includes(resolvedPseudo));
+          const matchPseudo = list.some(p => text.includes(p));
+          const matchQ = !q || text.includes(q) || matchPseudo;
           const matchF = flt === 'all' || lbl === flt;
           tr.style.display = (matchQ && matchF) ? '' : 'none';
         });
       };
-      applyFilter('');
+
+      applyFilter([]);
+      if (!q && badge) {
+        badge.textContent = 'Cari nama, ID Anggota (mis. A10501), atau ID Pseudonim (USR-...)';
+        return;
+      }
       if (q.length >= 2) {
         clearTimeout(searchTimer);
         searchTimer = setTimeout(async () => {
           const res = await fetch('/api/anggota?q=' + encodeURIComponent(q));
           const data = await res.json();
-          if (data && data.pseudonim) {
-            applyFilter(data.pseudonim.toLowerCase());
+          const list = (data && data.pseudonyms && data.pseudonyms.length) ? data.pseudonyms : (data && data.pseudonim ? [data.pseudonim] : []);
+          applyFilter(list);
+          if (badge) {
+            if (data && data.found && data.member) {
+              badge.innerHTML = 'Cocok: <strong class="text-cyan">' + data.member.nama_anggota + '</strong> → <code>' + data.member.id_anggota_pseudonim + '</code>';
+            } else if (data && data.pseudonim) {
+              badge.innerHTML = 'Hasil pseudonim dari ID: <code>' + data.pseudonim + '</code>';
+            }
           }
         }, 120);
       }

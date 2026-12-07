@@ -448,11 +448,11 @@
         <div class="table-toolbar">
           <div>
             <h2 style="margin:0; font-size:1.05rem;">Log 20 Prediksi Terakhir (SQLite)</h2>
-            <span style="font-size:0.78rem; color:var(--text-muted);">ID anggota disimpan dalam bentuk pseudonim HMAC-SHA256</span>
+            <span id="searchLookupBadge" style="font-size:0.78rem; color:var(--text-muted);">Cari nama, ID Anggota (mis. A10501), atau ID Pseudonim (USR-...)</span>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%; max-width:420px;">
-            <input class="well-input" type="text" id="logSearch" placeholder="Cari nama atau ID (mis. A10501)..."
-                   style="padding:7px 12px; font-size:0.82rem; flex:1 1 160px;" oninput="filterHistory()" />
+          <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%; max-width:440px;">
+            <input class="well-input" type="text" id="logSearch" placeholder="Cari ID (A10501), pseudonim (USR-...), atau nama..."
+                   style="padding:7px 12px; font-size:0.82rem; flex:1 1 180px;" oninput="filterHistory()" />
             <select class="well-input" id="logFilter" style="padding:7px 10px; font-size:0.82rem; flex:0 1 160px;" onchange="filterHistory()">
               <option value="all">Semua Status</option>
               <option value="terlambat">Hanya Terlambat</option>
@@ -503,15 +503,18 @@
                   </span>
                 </td>
                 <td>
-                  {% if row.pengingat_dikirim == 1 %}
-                    <span class="status-pill pill-sent">✓ Terkirim</span>
-                  {% elif row.tombol_pengingat_aktif == 1 %}
-                    <button type="button" class="btn-chip btn-remind-sm" data-log-id="{{ row.id }}" data-table-btn="1" onclick="kirimPengingatBtn(this)">
-                      📩 Kirim
-                    </button>
-                  {% else %}
-                    <span style="color:var(--text-muted);">—</span>
-                  {% endif %}
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    {% if row.pengingat_dikirim == 1 %}
+                      <span class="status-pill pill-sent">✓ Terkirim</span>
+                    {% elif row.tombol_pengingat_aktif == 1 %}
+                      <button type="button" class="btn-chip btn-remind-sm" data-log-id="{{ row.id }}" data-table-btn="1" onclick="kirimPengingatBtn(this)">
+                        📩 Kirim
+                      </button>
+                    {% else %}
+                      <span style="color:var(--text-muted);">—</span>
+                    {% endif %}
+                    <button type="button" class="btn-chip btn-del-sm" title="Hapus Log #{{ row.id }}" data-log-id="{{ row.id }}" onclick="hapusLogBtn(this)">🗑️</button>
+                  </div>
                 </td>
                 <td class="text-sec">{{ row.catatan }}</td>
               </tr>
@@ -758,27 +761,60 @@
       }
     }
 
+    async function hapusLogBtn(btnEl) {
+      const logId = btnEl.dataset.logId;
+      if (!confirm('Hapus Log #' + logId + '? Data baru berikutnya akan melanjutkan dari ID terakhir yang tersisa.')) {
+        return;
+      }
+      const res = await fetch('/hapus-log/' + logId, { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        const tr = btnEl.closest('tr');
+        if (tr) tr.remove();
+        if (data.next_id) document.body.dataset.nextId = data.next_id;
+        checkIdStatusHint(false);
+        showToast('🗑️ ' + data.message);
+      } else {
+        showToast('⚠️ ' + (data.message || 'Gagal menghapus log.'), true);
+      }
+    }
+
     let searchTimer = null;
     function filterHistory() {
       const q = (document.getElementById('logSearch').value || '').trim().toLowerCase();
       const flt = document.getElementById('logFilter').value;
-      const applyFilter = (resolvedPseudo) => {
+      const badge = document.getElementById('searchLookupBadge');
+
+      const applyFilter = (pseudoList) => {
+        const list = (pseudoList || []).map(p => p.toLowerCase());
         document.querySelectorAll('#historyTable tbody tr').forEach(tr => {
           const lbl = tr.getAttribute('data-label') || '';
           const text = tr.innerText.toLowerCase();
-          const matchQ = !q || text.includes(q) || (resolvedPseudo && text.includes(resolvedPseudo));
+          const matchPseudo = list.some(p => text.includes(p));
+          const matchQ = !q || text.includes(q) || matchPseudo;
           const matchF = flt === 'all' || lbl === flt;
           tr.style.display = (matchQ && matchF) ? '' : 'none';
         });
       };
-      applyFilter('');
+
+      applyFilter([]);
+      if (!q && badge) {
+        badge.textContent = 'Cari nama, ID Anggota (mis. A10501), atau ID Pseudonim (USR-...)';
+        return;
+      }
       if (q.length >= 2) {
         clearTimeout(searchTimer);
         searchTimer = setTimeout(async () => {
           const res = await fetch('/api/anggota?q=' + encodeURIComponent(q));
           const data = await res.json();
-          if (data && data.pseudonim) {
-            applyFilter(data.pseudonim.toLowerCase());
+          const list = (data && data.pseudonyms && data.pseudonyms.length) ? data.pseudonyms : (data && data.pseudonim ? [data.pseudonim] : []);
+          applyFilter(list);
+          if (badge) {
+            if (data && data.found && data.member) {
+              badge.innerHTML = 'Cocok: <strong class="text-cyan">' + data.member.nama_anggota + '</strong> → <code>' + data.member.id_anggota_pseudonim + '</code>';
+            } else if (data && data.pseudonim) {
+              badge.innerHTML = 'Hasil pseudonim dari ID: <code>' + data.pseudonim + '</code>';
+            }
           }
         }, 120);
       }

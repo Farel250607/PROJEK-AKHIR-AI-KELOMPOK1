@@ -833,6 +833,8 @@ body.theme-light .toast.toast-error {
 .bar-fill-fairness { background: linear-gradient(90deg, #8b5cf6, #ec4899); }
 .bar-fill-muted { background: #64748b; }
 .btn-remind-sm { border-color: rgba(244, 63, 94, 0.45); color: #fb7185; }
+.btn-del-sm { border-color: rgba(148, 163, 184, 0.25); color: var(--text-muted); padding: 4px 8px; font-size: 0.75rem; }
+.btn-del-sm:hover { border-color: #f43f5e; color: #fb7185; background: rgba(244, 63, 94, 0.12); }
 .sub-id { font-size: 0.71rem; color: var(--text-secondary); }
 .time-sm { color: var(--text-secondary); font-size: 0.76rem; }
 .name-bold { font-weight: 700; color: var(--text-primary); }

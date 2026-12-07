@@ -800,6 +800,20 @@ tbody tr:hover { background: var(--bg-hover); }
   z-index: 70;
 }
 .toast.show { display: block; animation: fadeUp 0.25s ease; }
+.toast.toast-error {
+  border-color: #f43f5e;
+  background: #2a1019;
+  color: #ffe4e6;
+  box-shadow: 0 14px 34px rgba(244, 63, 94, 0.35);
+}
+body.theme-light .toast.toast-error {
+  background: #fff1f2;
+  color: #9f1239;
+}
+.well-input.input-error {
+  border-color: #f43f5e;
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.25), var(--shadow-well);
+}
 
 /* Kelas utilitas agar HTML Jinja2 bersih tanpa inline CSS dinamis */
 .bg-late { background: #f43f5e; }

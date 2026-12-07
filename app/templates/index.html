@@ -9,7 +9,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='white' font-size='16' font-family='sans-serif' font-weight='bold'%3EAI%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}" />
 </head>
-<body data-has-result="{{ '1' if (result or errors) else '0' }}" data-next-id="{{ next_id }}">
+<body data-has-result="{{ '1' if result else '0' }}" data-has-error="{{ '1' if errors else '0' }}" data-error-msg="{{ errors[0] if errors else '' }}" data-next-id="{{ next_id }}">
   <!-- Backdrop gelap untuk menutup laci sidebar di HP & Tablet -->
   <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
 
@@ -188,13 +188,16 @@
           </div>
 
           {% if errors %}
-          <div class="alert-error">
-            <strong>Input Ditolak (HTTP 400):</strong>
-            <ul style="margin:6px 0 0 18px; padding:0;">
+          <div class="alert-error" id="errorAlertBox">
+            <strong>⚠️ Notifikasi Validasi Data (HTTP 400):</strong>
+            <ul style="margin:6px 0 8px 18px; padding:0;">
               {% for err in errors %}
               <li>{{ err }}</li>
               {% endfor %}
             </ul>
+            <button type="button" class="btn-chip" onclick="useSuggestedId()">
+              ✨ Pakai Saran ID Unik ({{ next_id }})
+            </button>
           </div>
           {% endif %}
 
@@ -566,14 +569,33 @@
       updateLiveRatio();
       syncKategoriPills();
 
-      // Gulir mulus ke hasil prediksi jika halaman dimuat dari hasil POST /predict
-      if (document.body.dataset.hasResult === '1') {
+      // Gulir mulus & tampilkan notifikasi toast jelas bila ada error atau hasil prediksi
+      if (document.body.dataset.hasError === '1') {
+        const errMsg = document.body.dataset.errorMsg || 'Terjadi kesalahan validasi input.';
+        showToast('⚠️ ' + errMsg, true);
+        if (errMsg.toLowerCase().includes('id anggota')) {
+          document.getElementById('id_anggota').classList.add('input-error');
+        }
+        const errBox = document.getElementById('errorAlertBox') || document.getElementById('prediksi-engine');
+        if (errBox) {
+          setTimeout(() => errBox.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+        }
+      } else if (document.body.dataset.hasResult === '1') {
+        showToast('✅ Prediksi berhasil dihitung & disimpan ke log SQLite.');
         const targetEl = document.getElementById('hasil-prediksi') || document.getElementById('prediksi-engine');
         if (targetEl) {
           setTimeout(() => targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
         }
       }
     })();
+
+    function useSuggestedId() {
+      const nextId = document.body.dataset.nextId || 'A10511';
+      const inp = document.getElementById('id_anggota');
+      inp.value = nextId;
+      inp.classList.remove('input-error');
+      showToast('✅ ID Anggota diganti ke ' + nextId + ' (unik). Silakan klik Hitung Risiko lagi.');
+    }
 
     function openSidebar() {
       document.getElementById('appSidebar').classList.add('open');
@@ -724,11 +746,14 @@
     function openModal() { document.getElementById('ethicsModal').classList.add('open'); }
     function closeModal() { document.getElementById('ethicsModal').classList.remove('open'); }
 
-    function showToast(msg) {
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
       const t = document.getElementById('toastMsg');
       t.textContent = msg;
+      t.classList.toggle('toast-error', Boolean(isError));
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2800);
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), isError ? 5200 : 3000);
     }
   </script>
 </body>

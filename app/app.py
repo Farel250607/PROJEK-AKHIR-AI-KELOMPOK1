@@ -99,8 +99,8 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             pseudonim = pseudonymize_id(raw_id)
             if pseudonim in get_existing_pseudonyms():
                 errors.append(
-                    f"ID Anggota '{raw_id}' ({pseudonim}) sudah terdaftar di log! "
-                    f"Gunakan ID unik lain agar tidak tumpang tindih (saran: {get_next_unique_id()})."
+                    f"Data ID Anggota sama (duplikat): ID '{raw_id}' ({pseudonim}) sudah terdaftar di log. "
+                    f"Gunakan ID lain agar tidak tumpang tindih (saran ID baru: {get_next_unique_id()})."
                 )
 
         # Nama anggota bersifat opsional untuk tampilan meja petugas (tidak dipakai sebagai fitur model ML)
@@ -425,7 +425,17 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
                 return jsonify({"status": "error", "errors": errors}), 400
             return render_template("index.html", **get_view_context(errors=errors, form_data=payload)), 400
 
-        res = run_prediction(parsed)
+        try:
+            res = run_prediction(parsed)
+        except sqlite3.IntegrityError:
+            dup_msg = (
+                f"Data ID Anggota sama (duplikat): ID '{payload.get('id_anggota', '')}' sudah terdaftar di log. "
+                f"Silakan gunakan ID baru (saran: {get_next_unique_id()})."
+            )
+            if wants_json:
+                return jsonify({"status": "error", "errors": [dup_msg]}), 400
+            return render_template("index.html", **get_view_context(errors=[dup_msg], form_data=payload)), 400
+
         if wants_json:
             return jsonify(res), 200
 
@@ -433,6 +443,14 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         next_form = dict(payload)
         next_form["id_anggota"] = get_next_unique_id()
         return render_template("index.html", **get_view_context(result=res, form_data=next_form))
+
+    @app.errorhandler(500)
+    def handle_server_error(err):
+        """Mencegah tampilan halaman putih Internal Server Error; tampilkan notifikasi jelas."""
+        msg = f"Terjadi kendala pada server saat memproses data ({type(err).__name__}). Silakan periksa input atau coba lagi."
+        if request.is_json or request.accept_mimetypes.best == "application/json":
+            return jsonify({"status": "error", "errors": [msg]}), 500
+        return render_template("index.html", **get_view_context(errors=[msg])), 500
 
     @app.get("/riwayat")
     def riwayat():

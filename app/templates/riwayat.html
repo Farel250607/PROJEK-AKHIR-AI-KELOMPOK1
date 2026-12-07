@@ -70,7 +70,7 @@
             <span style="font-size:0.79rem; color:var(--text-muted);">Seluruh identitas anggota tersimpan sebagai pseudonim HMAC-SHA256</span>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%; max-width:420px;">
-            <input class="well-input" type="text" id="logSearch" placeholder="Filter nama, ID, anggota, kategori..."
+            <input class="well-input" type="text" id="logSearch" placeholder="Cari nama atau ID (mis. A10501)..."
                    style="padding:7px 12px; font-size:0.82rem; flex:1 1 160px;" oninput="filterHistory()" />
             <select class="well-input" id="logFilter" style="padding:7px 10px; font-size:0.82rem; flex:0 1 160px;" onchange="filterHistory()">
               <option value="all">Semua Status</option>
@@ -170,14 +170,30 @@
       localStorage.setItem('libraryai_theme', isLight ? 'light' : 'dark');
       document.getElementById('themeToggle').textContent = isLight ? '🌙 Gelap' : '☀️ Terang';
     }
+    let searchTimer = null;
     function filterHistory() {
-      const q = (document.getElementById('logSearch').value || '').toLowerCase();
+      const q = (document.getElementById('logSearch').value || '').trim().toLowerCase();
       const flt = document.getElementById('logFilter').value;
-      document.querySelectorAll('#historyTable tbody tr').forEach(tr => {
-        const lbl = tr.getAttribute('data-label') || '';
-        const text = tr.innerText.toLowerCase();
-        tr.style.display = ((!q || text.includes(q)) && (flt === 'all' || lbl === flt)) ? '' : 'none';
-      });
+      const applyFilter = (resolvedPseudo) => {
+        document.querySelectorAll('#historyTable tbody tr').forEach(tr => {
+          const lbl = tr.getAttribute('data-label') || '';
+          const text = tr.innerText.toLowerCase();
+          const matchQ = !q || text.includes(q) || (resolvedPseudo && text.includes(resolvedPseudo));
+          const matchF = flt === 'all' || lbl === flt;
+          tr.style.display = (matchQ && matchF) ? '' : 'none';
+        });
+      };
+      applyFilter('');
+      if (q.length >= 2) {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(async () => {
+          const res = await fetch('/api/anggota?q=' + encodeURIComponent(q));
+          const data = await res.json();
+          if (data && data.pseudonim) {
+            applyFilter(data.pseudonim.toLowerCase());
+          }
+        }, 120);
+      }
     }
     function openModal() { document.getElementById('ethicsModal').classList.add('open'); }
     function closeModal() { document.getElementById('ethicsModal').classList.remove('open'); }

@@ -72,13 +72,63 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         return f"USR-{digest[:12].upper()}"
 
     def get_existing_pseudonyms() -> set[str]:
-        """Mengambil seluruh id_anggota_pseudonim yang sudah tersimpan di SQLite."""
+        """Mengambil seluruh id_anggota_pseudonim yang sudah terdaftar di master anggota atau log."""
         with sqlite3.connect(app.config["DB_PATH"]) as conn:
-            rows = conn.execute("SELECT id_anggota_pseudonim FROM log_prediksi").fetchall()
-        return {r[0] for r in rows}
+            r1 = conn.execute("SELECT id_anggota_pseudonim FROM anggota_master").fetchall()
+            r2 = conn.execute("SELECT DISTINCT id_anggota_pseudonim FROM log_prediksi").fetchall()
+        return {r[0] for r in r1} | {r[0] for r in r2}
+
+    def get_member_by_pseudonim(pseudonim: str) -> dict | None:
+        """Mencari data anggota terdaftar di tabel anggota_master berdasarkan pseudonim."""
+        with sqlite3.connect(app.config["DB_PATH"]) as conn:
+            conn.row_factory = sqlite3.Row
+            row = conn.execute(
+                "SELECT id_anggota_pseudonim, nama_anggota, jenis_anggota, dibuat_pada "
+                "FROM anggota_master WHERE id_anggota_pseudonim = ?",
+                (pseudonim,),
+            ).fetchone()
+        return dict(row) if row else None
+
+    def register_member(raw_id: str, nama: str, jenis: str) -> tuple[dict | None, list[str]]:
+        """Mendaftarkan anggota baru (1 ID = 1 Nama permanen) ke tabel anggota_master."""
+        errs = []
+        rid = str(raw_id or "").strip()
+        nm = str(nama or "").strip()
+        jn = str(jenis or "").strip().lower()
+        if not rid:
+            errs.append(f"ID Anggota wajib diisi saat pendaftaran awal (saran: {get_next_unique_id()}).")
+        if not nm:
+            errs.append("Nama Anggota wajib diisi saat pendaftaran awal.")
+        if not jn:
+            errs.append("Jenis Anggota wajib dipilih (mahasiswa / dosen / staf).")
+        if errs:
+            return None, errs
+
+        pseudonim = pseudonymize_id(rid)
+        existing = get_member_by_pseudonim(pseudonim)
+        if existing:
+            return None, [
+                f"ID Anggota '{rid}' ({pseudonim}) sudah terdaftar atas nama '{existing['nama_anggota']}'. "
+                f"Gunakan ID lain (saran ID baru: {get_next_unique_id()})."
+            ]
+
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with sqlite3.connect(app.config["DB_PATH"]) as conn:
+            conn.execute(
+                "INSERT INTO anggota_master (id_anggota_pseudonim, nama_anggota, jenis_anggota, dibuat_pada) VALUES (?, ?, ?, ?)",
+                (pseudonim, nm[:60], jn, now),
+            )
+            conn.commit()
+        return {
+            "id_anggota": rid,
+            "id_anggota_pseudonim": pseudonim,
+            "nama_anggota": nm[:60],
+            "jenis_anggota": jn,
+            "dibuat_pada": now,
+        }, []
 
     def get_next_unique_id() -> str:
-        """Menghasilkan saran ID anggota unik berikutnya (mis. A10501, A10502, ...) agar tidak tumpang tindih."""
+        """Menghasilkan saran ID anggota unik berikutnya (mis. A10501, A10502, ...) yang belum terdaftar."""
         existing = get_existing_pseudonyms()
         num = 10501
         while True:
@@ -87,28 +137,38 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
                 return candidate
             num += 1
 
-    def validate_and_parse(payload: dict):
-        """Memvalidasi tipe, rentang, dan keunikan id_anggota; mengembalikan error (HTTP 400) bila tidak valid/duplikat."""
+    def validate_and_parse(payload: dict, auto_register_new: bool = False):
+        """Memvalidasi input transaksi serta konsistensi 1 ID Anggota = 1 Nama pertama kali dibuat."""
         errors = []
 
         raw_id = str(payload.get("id_anggota", "")).strip()
+        nama_raw = str(payload.get("nama_anggota", "")).strip()
+        jenis_anggota = str(payload.get("jenis_anggota", "")).strip().lower()
+
         if not raw_id:
-            errors.append(f"Field 'id_anggota' wajib diisi dan tidak boleh kosong (saran ID unik: {get_next_unique_id()}).")
+            errors.append(f"Field 'id_anggota' wajib diisi dan tidak boleh kosong (saran ID baru: {get_next_unique_id()}).")
             pseudonim = ""
+            nama_final = nama_raw or "Anggota Perpustakaan"
         else:
             pseudonim = pseudonymize_id(raw_id)
-            if pseudonim in get_existing_pseudonyms():
-                errors.append(
-                    f"Data ID Anggota sama (duplikat): ID '{raw_id}' ({pseudonim}) sudah terdaftar di log. "
-                    f"Gunakan ID lain agar tidak tumpang tindih (saran ID baru: {get_next_unique_id()})."
-                )
+            existing_member = get_member_by_pseudonim(pseudonim)
+            if existing_member:
+                canonical_name = existing_member["nama_anggota"]
+                # Pastikan nama yang dimasukkan sama dengan nama pemilik ID saat pertama kali dibuat
+                if nama_raw and nama_raw != "Anggota Perpustakaan" and nama_raw.casefold() != canonical_name.casefold():
+                    errors.append(
+                        f"Nama tidak cocok! ID Anggota '{raw_id}' ({pseudonim}) pertama kali dibuat atas nama "
+                        f"'{canonical_name}', bukan '{nama_raw}'. Nama harus sama dengan pemilik awal ID tersebut."
+                    )
+                nama_final = canonical_name
+            else:
+                if not auto_register_new:
+                    errors.append(
+                        f"ID Anggota '{raw_id}' belum didaftarkan! Silakan buat/daftarkan ID dan Nama Anggota "
+                        f"terlebih dahulu melalui tombol 'Daftarkan Anggota Baru' sebelum melakukan transaksi."
+                    )
+                nama_final = nama_raw or "Anggota Perpustakaan"
 
-        # Nama anggota bersifat opsional untuk tampilan meja petugas (tidak dipakai sebagai fitur model ML)
-        nama_anggota = str(payload.get("nama_anggota", "")).strip()
-        if not nama_anggota:
-            nama_anggota = "Anggota Perpustakaan"
-
-        jenis_anggota = str(payload.get("jenis_anggota", "")).strip().lower()
         if not jenis_anggota:
             errors.append("Field 'jenis_anggota' wajib diisi dan tidak boleh kosong.")
 
@@ -184,8 +244,9 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             return None, errors
 
         parsed = {
+            "raw_id": raw_id,
             "id_anggota_pseudonim": pseudonim,
-            "nama_anggota": nama_anggota[:60],
+            "nama_anggota": nama_final[:60],
             "jenis_anggota": jenis_anggota,
             "kategori_buku": kategori_buku,
             "jumlah_buku": jumlah_buku,
@@ -387,6 +448,17 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             "total_terkirim": int(row[2]),
         }
 
+    def fetch_registered_members(limit: int = 50):
+        """Mengambil daftar anggota terdaftar di anggota_master."""
+        with sqlite3.connect(app.config["DB_PATH"]) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                "SELECT id_anggota_pseudonim, nama_anggota, jenis_anggota, dibuat_pada "
+                "FROM anggota_master ORDER BY dibuat_pada DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
     def get_view_context(result=None, errors=None, form_data=None):
         art = app.config["MODEL_ARTIFACT"]
         return {
@@ -394,6 +466,7 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             "errors": errors or [],
             "form_data": form_data or {},
             "next_id": get_next_unique_id(),
+            "members": fetch_registered_members(50),
             "history": fetch_recent_history(20),
             "db_stats": fetch_db_stats(),
             "eval_summary": app.config["EVAL_SUMMARY"],
@@ -409,6 +482,46 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
     def index():
         return render_template("index.html", **get_view_context())
 
+    @app.post("/anggota")
+    def api_register_member():
+        """Mendaftarkan anggota baru (ID Anggota + Nama Anggota + Jenis) ke anggota_master."""
+        payload = request.get_json(silent=True) if request.is_json else request.form.to_dict()
+        if payload is None:
+            payload = {}
+        member, errs = register_member(
+            payload.get("id_anggota", ""),
+            payload.get("nama_anggota", ""),
+            payload.get("jenis_anggota", ""),
+        )
+        if errs:
+            return jsonify({"status": "error", "errors": errs}), 400
+        return jsonify({"status": "ok", "member": member, "next_id": get_next_unique_id()}), 201
+
+    @app.get("/api/anggota")
+    def api_lookup_member():
+        """Mencari anggota terdaftar & mengembalikan pseudonim dari input ID mentah (untuk pencarian & autofill)."""
+        q = str(request.args.get("q", "")).strip()
+        if not q:
+            return jsonify({"found": False, "pseudonim": "", "member": None}), 200
+        pseudonim_from_raw = pseudonymize_id(q)
+        member = get_member_by_pseudonim(pseudonim_from_raw)
+        if not member and q.upper().startswith("USR-"):
+            member = get_member_by_pseudonim(q.upper())
+        if not member:
+            with sqlite3.connect(app.config["DB_PATH"]) as conn:
+                conn.row_factory = sqlite3.Row
+                row = conn.execute(
+                    "SELECT id_anggota_pseudonim, nama_anggota, jenis_anggota, dibuat_pada "
+                    "FROM anggota_master WHERE LOWER(nama_anggota) LIKE ? LIMIT 1",
+                    (f"%{q.lower()}%",),
+                ).fetchone()
+                member = dict(row) if row else None
+        return jsonify({
+            "found": member is not None,
+            "pseudonim": member["id_anggota_pseudonim"] if member else pseudonim_from_raw,
+            "member": member,
+        }), 200
+
     @app.post("/predict")
     def predict():
         wants_json = request.is_json or (
@@ -419,30 +532,23 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         if payload is None:
             payload = {}
 
-        parsed, errors = validate_and_parse(payload)
+        # API JSON otomatis mendaftarkan anggota baru jika valid (menjaga kompatibilitas Skenario 1-6),
+        # sedangkan Form Web mewajibkan pendaftaran awal terlebih dahulu agar tidak asal input ID.
+        parsed, errors = validate_and_parse(payload, auto_register_new=wants_json)
         if errors:
             if wants_json:
                 return jsonify({"status": "error", "errors": errors}), 400
             return render_template("index.html", **get_view_context(errors=errors, form_data=payload)), 400
 
-        try:
-            res = run_prediction(parsed)
-        except sqlite3.IntegrityError:
-            dup_msg = (
-                f"Data ID Anggota sama (duplikat): ID '{payload.get('id_anggota', '')}' sudah terdaftar di log. "
-                f"Silakan gunakan ID baru (saran: {get_next_unique_id()})."
-            )
-            if wants_json:
-                return jsonify({"status": "error", "errors": [dup_msg]}), 400
-            return render_template("index.html", **get_view_context(errors=[dup_msg], form_data=payload)), 400
+        # Jika belum terdaftar (khusus jalur auto_register_new), simpan dulu ke anggota_master
+        if not get_member_by_pseudonim(parsed["id_anggota_pseudonim"]):
+            register_member(parsed["raw_id"], parsed["nama_anggota"], parsed["jenis_anggota"])
 
+        res = run_prediction(parsed)
         if wants_json:
             return jsonify(res), 200
 
-        # Siapkan ID unik berikutnya pada form agar pengiriman berikutnya tidak bentrok
-        next_form = dict(payload)
-        next_form["id_anggota"] = get_next_unique_id()
-        return render_template("index.html", **get_view_context(result=res, form_data=next_form))
+        return render_template("index.html", **get_view_context(result=res, form_data=payload))
 
     @app.errorhandler(500)
     def handle_server_error(err):
@@ -517,28 +623,30 @@ def init_db(db_path: str) -> None:
                 "ALTER TABLE log_prediksi ADD COLUMN nama_anggota TEXT NOT NULL DEFAULT 'Anggota Perpustakaan'"
             )
 
-        # Pastikan data lama yang sempat memiliki pseudonim duplikat dirapikan agar unik
-        rows = conn.execute("SELECT id, id_anggota_pseudonim FROM log_prediksi ORDER BY id ASC").fetchall()
-        seen: set[str] = set()
-        next_num = 10501
-        for rid, pseudo in rows:
-            if pseudo in seen:
-                while True:
-                    cand_raw = f"A{next_num}"
-                    next_num += 1
-                    salt = os.environ.get("LIBRARY_PSEUDO_SALT", DEFAULT_DEV_SALT)
-                    cand_p = "USR-" + hmac.new(salt.encode("utf-8"), cand_raw.encode("utf-8"), hashlib.sha256).hexdigest()[:12].upper()
-                    if cand_p not in seen:
-                        conn.execute("UPDATE log_prediksi SET id_anggota_pseudonim = ? WHERE id = ?", (cand_p, rid))
-                        seen.add(cand_p)
-                        break
-            else:
-                seen.add(pseudo)
-
-        # Kunci keunikan ID di level SQLite agar tidak mungkin ada ID tumpang tindih
+        # Tabel master anggota: menjaga aturan 1 ID Anggota = 1 Nama pertama kali dibuat
         conn.execute(
-            "CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_pseudonim ON log_prediksi(id_anggota_pseudonim)"
+            """
+            CREATE TABLE IF NOT EXISTS anggota_master (
+                id_anggota_pseudonim TEXT PRIMARY KEY,
+                nama_anggota TEXT NOT NULL,
+                jenis_anggota TEXT NOT NULL,
+                dibuat_pada TEXT NOT NULL
+            )
+            """
         )
+
+        # Lepaskan index unik di log_prediksi agar 1 anggota terdaftar bisa meminjam berkali-kali
+        conn.execute("DROP INDEX IF EXISTS idx_unique_pseudonim")
+
+        # Sinkronkan data anggota yang sudah ada di log_prediksi ke anggota_master (berdasarkan entri terawal)
+        existing_logs = conn.execute(
+            "SELECT id_anggota_pseudonim, nama_anggota, jenis_anggota, waktu FROM log_prediksi ORDER BY id ASC"
+        ).fetchall()
+        for pseudo, nm, jn, wkt in existing_logs:
+            conn.execute(
+                "INSERT OR IGNORE INTO anggota_master (id_anggota_pseudonim, nama_anggota, jenis_anggota, dibuat_pada) VALUES (?, ?, ?, ?)",
+                (pseudo, nm, jn, wkt),
+            )
         conn.commit()
 
 

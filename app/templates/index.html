@@ -195,9 +195,17 @@
               <li>{{ err }}</li>
               {% endfor %}
             </ul>
-            <button type="button" class="btn-chip" onclick="useSuggestedId()">
-              ✨ Pakai Saran ID Unik ({{ next_id }})
-            </button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn-chip" onclick="registerCurrentMember()">
+                ➕ Daftarkan ID &amp; Nama Ini Sekarang
+              </button>
+              <button type="button" class="btn-chip" onclick="lookupMemberById()">
+                🔍 Cek Pemilik ID
+              </button>
+              <button type="button" class="btn-chip" onclick="useSuggestedId()">
+                ✨ Pakai Saran ID Baru ({{ next_id }})
+              </button>
+            </div>
           </div>
           {% endif %}
 
@@ -205,17 +213,27 @@
             <div class="form-grid">
               <div class="form-group">
                 <label for="id_anggota">
-                  ID Anggota (Unik)
-                  <button type="button" class="live-ratio-pill" style="background:none; border:none; padding:0; cursor:pointer;" onclick="assignFreshId()">🔄 ID Baru</button>
+                  ID Anggota
+                  <button type="button" class="live-ratio-pill" style="background:none; border:none; padding:0; cursor:pointer;" onclick="assignFreshId()">🔄 Saran ID Baru</button>
                 </label>
                 <input class="well-input" type="text" id="id_anggota" name="id_anggota"
-                       placeholder="Contoh: {{ next_id }}" value="{{ form_data.get('id_anggota', next_id) }}" />
+                       placeholder="Contoh: A10501 atau {{ next_id }}" value="{{ form_data.get('id_anggota', 'A10501') }}" oninput="checkIdStatusHint()" />
               </div>
 
               <div class="form-group">
-                <label for="nama_anggota">Nama Anggota <span>Untuk meja petugas</span></label>
+                <label for="nama_anggota">Nama Anggota <span>Harus sama dengan pemilik awal ID</span></label>
                 <input class="well-input" type="text" id="nama_anggota" name="nama_anggota"
                        placeholder="Contoh: Rizky Pratama" value="{{ form_data.get('nama_anggota', 'Rizky Pratama') }}" />
+              </div>
+
+              <div class="form-group full" style="flex-direction:row; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:var(--bg-well); padding:8px 12px; border-radius:10px; border:1px solid var(--border-subtle);">
+                <span id="memberStatusHint" class="text-sec" style="font-size:0.78rem;">
+                  Anggota baru harus didaftarkan terlebih dahulu (1 ID = 1 Nama permanen).
+                </span>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn-chip" onclick="lookupMemberById()">🔍 Cek / Isi dari ID</button>
+                  <button type="button" class="btn-chip" onclick="registerCurrentMember()">➕ Daftarkan Anggota Baru</button>
+                </div>
               </div>
 
               <div class="form-group full">
@@ -448,7 +466,7 @@
             <span style="font-size:0.78rem; color:var(--text-muted);">ID anggota disimpan dalam bentuk pseudonim HMAC-SHA256</span>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%; max-width:420px;">
-            <input class="well-input" type="text" id="logSearch" placeholder="Cari nama, ID, anggota, kategori..."
+            <input class="well-input" type="text" id="logSearch" placeholder="Cari nama atau ID (mis. A10501)..."
                    style="padding:7px 12px; font-size:0.82rem; flex:1 1 160px;" oninput="filterHistory()" />
             <select class="well-input" id="logFilter" style="padding:7px 10px; font-size:0.82rem; flex:0 1 160px;" onchange="filterHistory()">
               <option value="all">Semua Status</option>
@@ -568,6 +586,7 @@
 
       updateLiveRatio();
       syncKategoriPills();
+      checkIdStatusHint();
 
       // Gulir mulus & tampilkan notifikasi toast jelas bila ada error atau hasil prediksi
       if (document.body.dataset.hasError === '1') {
@@ -659,20 +678,80 @@
     }
 
     function assignFreshId() {
-      const baseId = document.body.dataset.nextId || 'A10501';
-      const curVal = (document.getElementById('id_anggota').value || '').trim();
-      if (curVal !== baseId) {
-        document.getElementById('id_anggota').value = baseId;
+      const nextId = document.body.dataset.nextId || 'A10511';
+      document.getElementById('id_anggota').value = nextId;
+      document.getElementById('id_anggota').classList.remove('input-error');
+      checkIdStatusHint();
+      showToast('🆔 Saran ID baru ' + nextId + ' dimasukkan. Isi Nama lalu klik "➕ Daftarkan Anggota Baru".');
+    }
+
+    let hintTimer = null;
+    function checkIdStatusHint() {
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(async () => {
+        const rid = (document.getElementById('id_anggota').value || '').trim();
+        const hintEl = document.getElementById('memberStatusHint');
+        if (!rid || !hintEl) return;
+        const res = await fetch('/api/anggota?q=' + encodeURIComponent(rid));
+        const data = await res.json();
+        if (data.found && data.member) {
+          hintEl.innerHTML = '<span class="text-emerald">✓ ID terdaftar milik: <strong>' + data.member.nama_anggota + '</strong> (' + data.member.jenis_anggota + ')</span>';
+        } else {
+          hintEl.innerHTML = '<span class="txt-late">• ID belum terdaftar — wajib klik <strong>➕ Daftarkan Anggota Baru</strong> terlebih dahulu.</span>';
+        }
+      }, 180);
+    }
+
+    async function lookupMemberById() {
+      const rid = (document.getElementById('id_anggota').value || '').trim();
+      if (!rid) {
+        showToast('⚠️ Masukkan ID Anggota yang ingin dicari (mis. A10501).', true);
+        return;
+      }
+      const res = await fetch('/api/anggota?q=' + encodeURIComponent(rid));
+      const data = await res.json();
+      if (data.found && data.member) {
+        document.getElementById('nama_anggota').value = data.member.nama_anggota;
+        const idxMap = { mahasiswa: 0, dosen: 1, staf: 2 };
+        const btns = document.querySelectorAll('#segJenis .seg-btn');
+        if (idxMap[data.member.jenis_anggota] !== undefined) {
+          selectJenis(data.member.jenis_anggota, btns[idxMap[data.member.jenis_anggota]]);
+        }
+        document.getElementById('id_anggota').classList.remove('input-error');
+        checkIdStatusHint();
+        showToast('✅ Ditemukan: ' + data.member.nama_anggota + ' (' + data.member.id_anggota_pseudonim + ').');
       } else {
-        const rnd = Math.floor(10600 + Math.random() * 8900);
-        document.getElementById('id_anggota').value = 'A' + rnd;
+        checkIdStatusHint();
+        showToast('⚠️ ID "' + rid + '" belum terdaftar. Silakan isi Nama & klik "➕ Daftarkan Anggota Baru".', true);
+      }
+    }
+
+    async function registerCurrentMember() {
+      const rid = (document.getElementById('id_anggota').value || '').trim();
+      const nama = (document.getElementById('nama_anggota').value || '').trim();
+      const jenis = (document.getElementById('jenis_anggota').value || 'mahasiswa').trim();
+      const res = await fetch('/anggota', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_anggota: rid, nama_anggota: nama, jenis_anggota: jenis })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        if (data.next_id) document.body.dataset.nextId = data.next_id;
+        document.getElementById('id_anggota').classList.remove('input-error');
+        const errBox = document.getElementById('errorAlertBox');
+        if (errBox) errBox.style.display = 'none';
+        checkIdStatusHint();
+        showToast('✅ Anggota "' + data.member.nama_anggota + '" (ID: ' + rid + ') berhasil didaftarkan! Sekarang silakan klik Hitung Risiko.');
+      } else {
+        const errText = (data.errors && data.errors[0]) || 'Gagal mendaftarkan anggota.';
+        showToast('⚠️ ' + errText, true);
       }
     }
 
     function fillPreset(mode) {
-      const uniqueId = document.body.dataset.nextId || ('A' + Math.floor(10600 + Math.random() * 8900));
       if (mode === 'risk') {
-        document.getElementById('id_anggota').value = uniqueId;
+        document.getElementById('id_anggota').value = 'A10501';
         document.getElementById('nama_anggota').value = 'Rizky Pratama';
         selectJenis('mahasiswa', document.querySelectorAll('#segJenis .seg-btn')[0]);
         selectKategori('teks', document.querySelectorAll('#segKat .seg-btn')[0]);
@@ -682,9 +761,9 @@
         document.getElementById('riwayat_pinjam').value = 10;
         document.getElementById('riwayat_telat').value = 8;
         document.getElementById('jarak_km').value = 12.0;
-        showToast('Preset Skenario 1 (Anggota Berisiko) dimuat.');
+        showToast('Preset Skenario 1 (A10501 — Rizky Pratama) dimuat.');
       } else if (mode === 'ontime') {
-        document.getElementById('id_anggota').value = uniqueId;
+        document.getElementById('id_anggota').value = 'A10502';
         document.getElementById('nama_anggota').value = 'Dr. Ahmad Fauzi';
         selectJenis('dosen', document.querySelectorAll('#segJenis .seg-btn')[1]);
         selectKategori('referensi', document.querySelectorAll('#segKat .seg-btn')[1]);
@@ -694,9 +773,9 @@
         document.getElementById('riwayat_pinjam').value = 20;
         document.getElementById('riwayat_telat').value = 0;
         document.getElementById('jarak_km').value = 3.0;
-        showToast('Preset Skenario 2 (Tepat Waktu) dimuat.');
+        showToast('Preset Skenario 2 (A10502 — Dr. Ahmad Fauzi) dimuat.');
       } else if (mode === 'new') {
-        document.getElementById('id_anggota').value = uniqueId;
+        document.getElementById('id_anggota').value = 'A10503';
         document.getElementById('nama_anggota').value = 'Siti Rahmawati';
         selectJenis('mahasiswa', document.querySelectorAll('#segJenis .seg-btn')[0]);
         selectKategori('fiksi', document.querySelectorAll('#segKat .seg-btn')[2]);
@@ -706,9 +785,10 @@
         document.getElementById('riwayat_pinjam').value = 0;
         document.getElementById('riwayat_telat').value = 0;
         document.getElementById('jarak_km').value = 5.0;
-        showToast('Preset Skenario 3 (Anggota Baru riwayat=0) dimuat.');
+        showToast('Preset Skenario 3 (A10503 — Anggota Baru riwayat=0) dimuat.');
       }
       updateLiveRatio();
+      checkIdStatusHint();
     }
 
     async function kirimPengingatBtn(btnEl) {
@@ -731,16 +811,30 @@
       }
     }
 
+    let searchTimer = null;
     function filterHistory() {
-      const q = (document.getElementById('logSearch').value || '').toLowerCase();
+      const q = (document.getElementById('logSearch').value || '').trim().toLowerCase();
       const flt = document.getElementById('logFilter').value;
-      document.querySelectorAll('#historyTable tbody tr').forEach(tr => {
-        const lbl = tr.getAttribute('data-label') || '';
-        const text = tr.innerText.toLowerCase();
-        const matchQ = !q || text.includes(q);
-        const matchF = flt === 'all' || lbl === flt;
-        tr.style.display = (matchQ && matchF) ? '' : 'none';
-      });
+      const applyFilter = (resolvedPseudo) => {
+        document.querySelectorAll('#historyTable tbody tr').forEach(tr => {
+          const lbl = tr.getAttribute('data-label') || '';
+          const text = tr.innerText.toLowerCase();
+          const matchQ = !q || text.includes(q) || (resolvedPseudo && text.includes(resolvedPseudo));
+          const matchF = flt === 'all' || lbl === flt;
+          tr.style.display = (matchQ && matchF) ? '' : 'none';
+        });
+      };
+      applyFilter('');
+      if (q.length >= 2) {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(async () => {
+          const res = await fetch('/api/anggota?q=' + encodeURIComponent(q));
+          const data = await res.json();
+          if (data && data.pseudonim) {
+            applyFilter(data.pseudonim.toLowerCase());
+          }
+        }, 120);
+      }
     }
 
     function openModal() { document.getElementById('ethicsModal').classList.add('open'); }

@@ -150,6 +150,8 @@
   </div>
 
   <script>
+    let searchTimer = null;
+
     (function initRiwayat() {
       if (localStorage.getItem('libraryai_theme') === 'light') {
         document.body.classList.add('theme-light');
@@ -189,7 +191,6 @@
       }
     }
 
-    let searchTimer = null;
     function filterHistory() {
       const q = (document.getElementById('logSearch').value || '').trim().toLowerCase();
       const flt = document.getElementById('logFilter').value;

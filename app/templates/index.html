@@ -550,6 +550,11 @@
 
   <!-- SCRIPT INTERAKTIF DASHBOARD (100% JavaScript Murni tanpa Sintaks Jinja2) -->
   <script>
+    // Deklarasikan seluruh timer di paling atas agar bebas Temporal Dead Zone (TDZ)
+    let hintTimer = null;
+    let searchTimer = null;
+    let toastTimer = null;
+
     (function initDashboard() {
       const saved = localStorage.getItem('libraryai_theme');
       if (saved === 'light') {
@@ -673,7 +678,6 @@
       showToast('🆔 ID baru ' + nextId + ' siap digunakan. Isi Nama Anggota lalu langsung klik Hitung Risiko.');
     }
 
-    let hintTimer = null;
     function checkIdStatusHint(autoFillExisting = true) {
       clearTimeout(hintTimer);
       hintTimer = setTimeout(async () => {
@@ -779,7 +783,6 @@
       }
     }
 
-    let searchTimer = null;
     function filterHistory() {
       const q = (document.getElementById('logSearch').value || '').trim().toLowerCase();
       const flt = document.getElementById('logFilter').value;
@@ -837,7 +840,6 @@
     function openModal() { document.getElementById('ethicsModal').classList.add('open'); }
     function closeModal() { document.getElementById('ethicsModal').classList.remove('open'); }
 
-    let toastTimer = null;
     function showToast(msg, isError = false) {
       const t = document.getElementById('toastMsg');
       t.textContent = msg;

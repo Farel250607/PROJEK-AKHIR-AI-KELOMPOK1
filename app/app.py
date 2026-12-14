@@ -415,6 +415,153 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             "model_version": art.get("version", "v1.0"),
         }
 
+    def lookup_matching_pseudonyms(q: str):
+        """Mencari kecocokan anggota berdasarkan ID mentah, potongan kode ID, pseudonim, atau nama."""
+        q_clean = str(q or "").strip()
+        if not q_clean:
+            return "", None, []
+        pseudonim_from_raw = pseudonymize_id(q_clean)
+        member = get_member_by_pseudonim(pseudonim_from_raw)
+        if not member and q_clean.upper().startswith("USR-"):
+            member = get_member_by_pseudonim(q_clean.upper())
+
+        matched_pseudonyms = {pseudonim_from_raw}
+        with sqlite3.connect(app.config["DB_PATH"]) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                """
+                SELECT id_anggota_pseudonim, id_anggota_kode, nama_anggota, jenis_anggota, dibuat_pada
+                FROM anggota_master
+                WHERE id_anggota_pseudonim = ?
+                   OR UPPER(id_anggota_pseudonim) LIKE ?
+                   OR UPPER(COALESCE(id_anggota_kode, '')) LIKE ?
+                   OR LOWER(nama_anggota) LIKE ?
+                ORDER BY dibuat_pada DESC
+                LIMIT 50
+                """,
+                (pseudonim_from_raw, f"%{q_clean.upper()}%", f"%{q_clean.upper()}%", f"%{q_clean.lower()}%"),
+            ).fetchall()
+            for r in rows:
+                matched_pseudonyms.add(r["id_anggota_pseudonim"])
+            if not member and rows:
+                member = dict(rows[0])
+
+        return pseudonim_from_raw, member, sorted(matched_pseudonyms)
+
+    def build_pagination_items(page: int, total_pages: int) -> list:
+        """Membentuk daftar tombol halaman ringkas (mis. [1, '...', 4, 5, 6, '...', 20])."""
+        if total_pages <= 7:
+            return list(range(1, total_pages + 1))
+        items: list = [1]
+        if page > 3:
+            items.append("...")
+        start = max(2, page - 1)
+        end = min(total_pages - 1, page + 1)
+        for p in range(start, end + 1):
+            items.append(p)
+        if page < total_pages - 2:
+            items.append("...")
+        items.append(total_pages)
+        return items
+
+    def fetch_history_paginated(
+        page: int = 1,
+        per_page: int | None = 20,
+        q: str = "",
+        status_filter: str = "all",
+    ) -> dict:
+        """Mengambil seluruh riwayat log dengan dukungan filter status, pencarian ID/nama, dan paginasi per 20."""
+        where_clauses = []
+        params: list = []
+
+        st = str(status_filter or "all").strip().lower()
+        if st in ("terlambat", "tidak terlambat"):
+            where_clauses.append("label = ?")
+            params.append(st)
+
+        q_clean = str(q or "").strip()
+        if q_clean:
+            _, _, matched_pseudonyms = lookup_matching_pseudonyms(q_clean)
+            like_low = f"%{q_clean.lower()}%"
+            like_up = f"%{q_clean.upper()}%"
+            q_parts = [
+                "LOWER(nama_anggota) LIKE ?",
+                "UPPER(id_anggota_pseudonim) LIKE ?",
+                "LOWER(jenis_anggota) LIKE ?",
+                "LOWER(kategori_buku) LIKE ?",
+                "LOWER(COALESCE(catatan, '')) LIKE ?",
+                "CAST(id AS TEXT) = ?",
+            ]
+            params.extend([like_low, like_up, like_low, like_low, like_low, q_clean.lstrip("#")])
+            if matched_pseudonyms:
+                placeholders = ",".join("?" for _ in matched_pseudonyms)
+                q_parts.append(f"id_anggota_pseudonim IN ({placeholders})")
+                params.extend(matched_pseudonyms)
+            where_clauses.append("(" + " OR ".join(q_parts) + ")")
+
+        where_sql = ("WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
+
+        with sqlite3.connect(app.config["DB_PATH"]) as conn:
+            conn.row_factory = sqlite3.Row
+            total = int(
+                conn.execute(f"SELECT COUNT(*) FROM log_prediksi {where_sql}", params).fetchone()[0]
+            )
+            if per_page is None or per_page <= 0:
+                rows = conn.execute(
+                    f"""
+                    SELECT id, waktu, id_anggota_pseudonim, nama_anggota, jenis_anggota, kategori_buku,
+                           jumlah_buku, batas_hari, riwayat_pinjam, riwayat_telat,
+                           akhir_semester, jarak_km, probabilitas, threshold,
+                           prediksi_kode, label, tombol_pengingat_aktif,
+                           pengingat_dikirim, catatan
+                    FROM log_prediksi
+                    {where_sql}
+                    ORDER BY id DESC
+                    """,
+                    params,
+                ).fetchall()
+                return {
+                    "rows": [dict(r) for r in rows],
+                    "page": 1,
+                    "per_page": total or 20,
+                    "total": total,
+                    "total_pages": 1,
+                    "start_item": 1 if total > 0 else 0,
+                    "end_item": total,
+                    "items": [1],
+                }
+
+            total_pages = max(1, (total + per_page - 1) // per_page)
+            safe_page = min(max(1, page), total_pages)
+            offset = (safe_page - 1) * per_page
+            rows = conn.execute(
+                f"""
+                SELECT id, waktu, id_anggota_pseudonim, nama_anggota, jenis_anggota, kategori_buku,
+                       jumlah_buku, batas_hari, riwayat_pinjam, riwayat_telat,
+                       akhir_semester, jarak_km, probabilitas, threshold,
+                       prediksi_kode, label, tombol_pengingat_aktif,
+                       pengingat_dikirim, catatan
+                FROM log_prediksi
+                {where_sql}
+                ORDER BY id DESC
+                LIMIT ? OFFSET ?
+                """,
+                [*params, per_page, offset],
+            ).fetchall()
+
+        start_item = offset + 1 if total > 0 else 0
+        end_item = min(offset + len(rows), total)
+        return {
+            "rows": [dict(r) for r in rows],
+            "page": safe_page,
+            "per_page": per_page,
+            "total": total,
+            "total_pages": total_pages,
+            "start_item": start_item,
+            "end_item": end_item,
+            "items": build_pagination_items(safe_page, total_pages),
+        }
+
     def fetch_recent_history(limit: int = 20):
         with sqlite3.connect(app.config["DB_PATH"]) as conn:
             conn.row_factory = sqlite3.Row
@@ -505,36 +652,12 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         q = str(request.args.get("q", "")).strip()
         if not q:
             return jsonify({"found": False, "pseudonim": "", "pseudonyms": [], "member": None}), 200
-        pseudonim_from_raw = pseudonymize_id(q)
-        member = get_member_by_pseudonim(pseudonim_from_raw)
-        if not member and q.upper().startswith("USR-"):
-            member = get_member_by_pseudonim(q.upper())
-
-        matched_pseudonyms = {pseudonim_from_raw}
-        with sqlite3.connect(app.config["DB_PATH"]) as conn:
-            conn.row_factory = sqlite3.Row
-            rows = conn.execute(
-                """
-                SELECT id_anggota_pseudonim, id_anggota_kode, nama_anggota, jenis_anggota, dibuat_pada
-                FROM anggota_master
-                WHERE id_anggota_pseudonim = ?
-                   OR UPPER(id_anggota_pseudonim) LIKE ?
-                   OR UPPER(COALESCE(id_anggota_kode, '')) LIKE ?
-                   OR LOWER(nama_anggota) LIKE ?
-                ORDER BY dibuat_pada DESC
-                LIMIT 20
-                """,
-                (pseudonim_from_raw, f"%{q.upper()}%", f"%{q.upper()}%", f"%{q.lower()}%"),
-            ).fetchall()
-            for r in rows:
-                matched_pseudonyms.add(r["id_anggota_pseudonim"])
-            if not member and rows:
-                member = dict(rows[0])
+        pseudonim_from_raw, member, matched_pseudonyms = lookup_matching_pseudonyms(q)
 
         return jsonify({
             "found": member is not None,
             "pseudonim": member["id_anggota_pseudonim"] if member else pseudonim_from_raw,
-            "pseudonyms": sorted(matched_pseudonyms),
+            "pseudonyms": matched_pseudonyms,
             "member": member,
         }), 200
 
@@ -576,16 +699,41 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
 
     @app.get("/riwayat")
     def riwayat():
-        rows = fetch_recent_history(20)
+        q = str(request.args.get("q", "")).strip()
+        status_filter = str(request.args.get("status", "all")).strip().lower()
+        page_arg = request.args.get("page")
+        try:
+            page = max(1, int(page_arg)) if page_arg is not None else 1
+        except ValueError:
+            page = 1
+
         fmt = request.args.get("format", "").lower()
+        accept_hdr = request.headers.get("Accept", "").lower()
         wants_json = fmt == "json" or (
-            request.accept_mimetypes["application/json"]
-            >= request.accept_mimetypes["text/html"]
-            and "text/html" not in request.headers.get("Accept", "")
+            "application/json" in accept_hdr and "text/html" not in accept_hdr
         )
         if wants_json:
-            return jsonify({"jumlah": len(rows), "riwayat": rows}), 200
-        return render_template("riwayat.html", history=rows, db_stats=fetch_db_stats())
+            per_page_json = 20 if page_arg is not None else None
+            paginated = fetch_history_paginated(
+                page=page, per_page=per_page_json, q=q, status_filter=status_filter
+            )
+            return jsonify({
+                "jumlah": len(paginated["rows"]),
+                "total": paginated["total"],
+                "page": paginated["page"],
+                "total_pages": paginated["total_pages"],
+                "riwayat": paginated["rows"],
+            }), 200
+
+        paginated = fetch_history_paginated(page=page, per_page=20, q=q, status_filter=status_filter)
+        return render_template(
+            "riwayat.html",
+            history=paginated["rows"],
+            pagination=paginated,
+            q=q,
+            status_filter=status_filter,
+            db_stats=fetch_db_stats(),
+        )
 
     @app.post("/kirim-pengingat/<int:log_id>")
     def kirim_pengingat(log_id: int):

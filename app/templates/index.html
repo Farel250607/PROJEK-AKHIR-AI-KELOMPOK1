@@ -5,9 +5,9 @@
   <!-- Viewport responsif agar tampilan rapi di HP, Tablet, Laptop, dan Desktop -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LibraryAI Command Center — Prediksi Keterlambatan Buku UNP</title>
-  <!-- Favicon SVG inline agar tidak memunculkan 404 pada console browser -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='white' font-size='16' font-family='sans-serif' font-weight='bold'%3EAI%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}" />
+  <!-- Favicon logo maskot perpustakaan modern -->
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo_library.png') }}?v=mascot3" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}?v=mascot3" />
 </head>
 <body data-has-result="{{ '1' if result else '0' }}" data-has-error="{{ '1' if errors else '0' }}" data-error-msg="{{ errors[0] if errors else '' }}" data-next-id="{{ next_id }}">
   <!-- Backdrop gelap untuk menutup laci sidebar di HP & Tablet -->
@@ -18,11 +18,7 @@
     <div>
       <div class="brand-lockup">
         <div class="brand-badge">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-            <circle cx="12" cy="10" r="2.2"></circle>
-          </svg>
+          <img src="{{ url_for('static', filename='logo_library.png') }}?v=mascot3" alt="Logo LibraryAI" width="42" height="42" style="width:42px;height:42px;object-fit:contain;border-radius:8px;display:block;" />
         </div>
         <div class="brand-text">
           <h2>LibraryAI</h2>
@@ -45,7 +41,7 @@
         <span>🧾</span> Log Terbaru ({{ history|length }})
       </a>
       <a class="nav-item" href="/riwayat">
-        <span>🗄️</span> Halaman Riwayat ({{ db_stats.total }})
+        <span>🗄️</span> Semua Riwayat ({{ db_stats.total }})
       </a>
 
       <div class="nav-section-label">Tata Kelola AI</div>
@@ -86,21 +82,73 @@
         <button type="button" class="btn-chip" onclick="fillPreset('risk')">🔥 Berisiko</button>
         <button type="button" class="btn-chip" onclick="fillPreset('ontime')">✅ Tepat Waktu</button>
         <button type="button" class="btn-chip" onclick="fillPreset('new')">🆕 Baru (0)</button>
-        <button type="button" class="btn-chip" id="themeToggle" onclick="toggleTheme()">☀️ Terang</button>
+        <button type="button" class="btn-chip" id="themeToggle" onclick="toggleTheme()">🌙 Gelap</button>
         <a href="/riwayat" class="btn-chip">📜 /riwayat</a>
       </div>
     </header>
 
     <main class="container">
-      <!-- 1. HERO EXECUTIVE BANNER -->
-      <section class="hero-banner" id="command-center">
-        <div>
-          <div class="hero-kicker">UNP S1 Informatika · Artificial Intelligence PjBL</div>
-          <h1>Sistem Prediksi Dini Keterlambatan Buku Perpustakaan</h1>
-          <p class="hero-sub">
-            Dasbor cerdas petugas sirkulasi untuk mendeteksi transaksi berisiko sejak peminjaman dicatat,
-            mengaktifkan pengingat lebih awal secara adil, dan menjaga ketersediaan koleksi populer.
-          </p>
+      <!-- 1 & 2. BARIS ATAS ADMINKIT: KARTU KPI 2x2 (KIRI) + HERO EKSEKUTIF RINGKAS (KANAN) -->
+      <section class="top-dashboard-row" id="command-center">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-title">Recall Data Uji</span>
+              <span class="kpi-icon-circle">🎯</span>
+            </div>
+            <div class="kpi-value">{{ "%.1f"|format((model_info.test_metrics.get('recall', 0.76)) * 100) }}%</div>
+            <div class="kpi-sub">
+              <span class="kpi-delta delta-green">Sangat Baik ≥ 75%</span>
+              <span>57/75 telat tertangkap (t*={{ model_info.threshold }})</span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-title">F1-Score Uji</span>
+              <span class="kpi-icon-circle">⚖️</span>
+            </div>
+            <div class="kpi-value">{{ "%.4f"|format(model_info.test_metrics.get('f1', 0.5534)) }}</div>
+            <div class="kpi-sub">
+              <span class="kpi-delta delta-cyan">Baik ≥ 0.55</span>
+              <span>Naik dari 0.521 (awal) &amp; 0.000</span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-title">ROC-AUC Score</span>
+              <span class="kpi-icon-circle">📈</span>
+            </div>
+            <div class="kpi-value">{{ "%.4f"|format(model_info.test_metrics.get('roc_auc', 0.7274)) }}</div>
+            <div class="kpi-sub">
+              <span class="kpi-delta delta-indigo">Prec {{ "%.3f"|format(model_info.test_metrics.get('precision', 0.4351)) }}</span>
+              <span>Evaluasi 1x (240 data uji)</span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-title">Uji Aplikasi</span>
+              <span class="kpi-icon-circle">🛡️</span>
+            </div>
+            <div class="kpi-value">6 / 6</div>
+            <div class="kpi-sub">
+              <span class="kpi-delta delta-green">100% Lulus</span>
+              <span>HTTP 400, kategori baru &amp; SQLite</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-banner">
+          <div>
+            <div class="hero-kicker">UNP S1 Informatika · Artificial Intelligence PjBL</div>
+            <h1>Sistem Prediksi Dini Keterlambatan Buku Perpustakaan</h1>
+            <p class="hero-sub">
+              Dasbor cerdas petugas sirkulasi untuk mendeteksi transaksi berisiko sejak peminjaman dicatat,
+              mengaktifkan pengingat lebih awal secara adil, dan menjaga ketersediaan koleksi populer.
+            </p>
+          </div>
           <div class="hero-stats-inline">
             <div class="hero-stat-pill">
               <span class="hero-stat-val">{{ db_stats.total }}</span>
@@ -115,67 +163,6 @@
               <span class="hero-stat-label">Pengingat Terkirim</span>
             </div>
           </div>
-        </div>
-        <div class="hero-ethics-note">
-          <strong>⚠️ Prinsip Etika &amp; Privasi (Modul 9):</strong><br />
-          Skor risiko <strong>hanya untuk pengingat lebih awal</strong> — dilarang keras digunakan untuk denda otomatis,
-          pemblokiran hak pinjam, atau sanksi kedisiplinan. Seluruh <code>id_anggota</code> otomatis dipseudonimkan dengan salt rahasia sebelum dicatat ke SQLite.
-        </div>
-      </section>
-
-      <!-- 2. EMPAT KARTU KPI DENGAN MINI SPARKLINE -->
-      <section class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-title">Recall Data Uji</span>
-            <span class="kpi-delta delta-green">Sangat Baik ≥ 75%</span>
-          </div>
-          <div class="kpi-value">{{ "%.1f"|format((model_info.test_metrics.get('recall', 0.76)) * 100) }}%</div>
-          <div class="kpi-sub">57 dari 75 transaksi telat tertangkap (t*={{ model_info.threshold }})</div>
-          <svg width="100%" height="24" viewBox="0 0 200 24" style="margin-top:8px;">
-            <polyline fill="none" stroke="#10b981" stroke-width="2.2" points="0,20 35,18 70,14 105,15 140,8 175,6 200,3" />
-          </svg>
-        </div>
-
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-title">F1-Score Uji</span>
-            <span class="kpi-delta delta-cyan">Baik ≥ 0.55</span>
-          </div>
-          <div class="kpi-value">{{ "%.4f"|format(model_info.test_metrics.get('f1', 0.5534)) }}</div>
-          <div class="kpi-sub">Naik dari 0.521 (LogReg awal) &amp; 0.000 (Baseline)</div>
-          <svg width="100%" height="24" viewBox="0 0 200 24" style="margin-top:8px;">
-            <polyline fill="none" stroke="#22d3ee" stroke-width="2.2" points="0,22 40,17 80,14 120,11 160,8 200,5" />
-          </svg>
-        </div>
-
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-title">ROC-AUC Score</span>
-            <span class="kpi-delta delta-indigo">Prec {{ "%.3f"|format(model_info.test_metrics.get('precision', 0.4351)) }}</span>
-          </div>
-          <div class="kpi-value">{{ "%.4f"|format(model_info.test_metrics.get('roc_auc', 0.7274)) }}</div>
-          <div class="kpi-sub">Evaluasi 1 kali pada 240 data uji terisolasi</div>
-          <svg width="100%" height="24" viewBox="0 0 200 24" style="margin-top:8px;">
-            <polyline fill="none" stroke="#8b5cf6" stroke-width="2.2" points="0,19 40,16 85,13 130,10 165,6 200,4" />
-          </svg>
-        </div>
-
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-title">Uji Aplikasi</span>
-            <span class="kpi-delta delta-green">100% Lulus</span>
-          </div>
-          <div class="kpi-value">6 / 6</div>
-          <div class="kpi-sub">Validasi HTTP 400, kategori baru &amp; log SQLite</div>
-          <svg width="100%" height="24" viewBox="0 0 200 24" style="margin-top:8px;">
-            <rect x="6" y="10" width="22" height="12" rx="3" fill="#10b981" />
-            <rect x="38" y="8" width="22" height="14" rx="3" fill="#10b981" />
-            <rect x="70" y="6" width="22" height="16" rx="3" fill="#10b981" />
-            <rect x="102" y="4" width="22" height="18" rx="3" fill="#10b981" />
-            <rect x="134" y="4" width="22" height="18" rx="3" fill="#10b981" />
-            <rect x="166" y="2" width="22" height="20" rx="3" fill="#22d3ee" />
-          </svg>
         </div>
       </section>
 
@@ -230,9 +217,9 @@
               </div>
 
               <div class="form-group full">
-                <label>Jenis Anggota <span>Memengaruhi batas pinjam &amp; audit fairness</span></label>
+                <div class="field-label" id="jenisLabel">Jenis Anggota <span>Memengaruhi batas pinjam &amp; audit fairness</span></div>
                 <input type="hidden" id="jenis_anggota" name="jenis_anggota" value="{{ form_data.get('jenis_anggota', 'mahasiswa') }}" />
-                <div class="segmented-group" id="segJenis">
+                <div class="segmented-group" id="segJenis" role="group" aria-labelledby="jenisLabel">
                   {% set cur_jenis = form_data.get('jenis_anggota', 'mahasiswa') %}
                   <button type="button" class="seg-btn {{ 'active' if cur_jenis == 'mahasiswa' else '' }}" onclick="selectJenis('mahasiswa', this)">🎓 Mahasiswa (7 hr)</button>
                   <button type="button" class="seg-btn {{ 'active' if cur_jenis == 'dosen' else '' }}" onclick="selectJenis('dosen', this)">👨‍🏫 Dosen (14 hr)</button>
@@ -451,8 +438,10 @@
             <span id="searchLookupBadge" style="font-size:0.78rem; color:var(--text-muted);">Cari nama, ID Anggota (mis. A10501), atau ID Pseudonim (USR-...)</span>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%; max-width:440px;">
+            <label for="logSearch" class="sr-only">Cari ID anggota, pseudonim, atau nama</label>
             <input class="well-input" type="text" id="logSearch" placeholder="Cari ID (A10501), pseudonim (USR-...), atau nama..."
                    style="padding:7px 12px; font-size:0.82rem; flex:1 1 180px;" oninput="filterHistory()" />
+            <label for="logFilter" class="sr-only">Filter status keterlambatan</label>
             <select class="well-input" id="logFilter" style="padding:7px 10px; font-size:0.82rem; flex:0 1 160px;" onchange="filterHistory()">
               <option value="all">Semua Status</option>
               <option value="terlambat">Hanya Terlambat</option>
@@ -546,6 +535,24 @@
     </div>
   </div>
 
+  <!-- IKON NOTIFIKASI ETIKA MENGAMBANG (DIKLIK MUNCUL POPOVER) -->
+  <div class="ethics-fab-wrap" id="ethicsFabWrap">
+    <div class="ethics-popover" id="ethicsPopover" role="dialog" aria-label="Prinsip Etika &amp; Privasi">
+      <div class="ethics-popover-head">
+        <span>⚠️ Prinsip Etika &amp; Privasi (Modul 9)</span>
+        <button type="button" class="ethics-popover-close" onclick="toggleEthicsPopover(false)" aria-label="Tutup Notifikasi">✕</button>
+      </div>
+      <div>
+        Skor risiko <strong>hanya untuk pengingat lebih awal</strong> — dilarang keras digunakan untuk denda otomatis,
+        pemblokiran hak pinjam, atau sanksi kedisiplinan. Seluruh <code>id_anggota</code> otomatis dipseudonimkan dengan salt rahasia sebelum dicatat ke SQLite.
+      </div>
+    </div>
+    <button type="button" class="ethics-fab-btn" id="ethicsFabBtn" onclick="toggleEthicsPopover()" title="Klik untuk melihat Prinsip Etika &amp; Privasi" aria-label="Notifikasi Prinsip Etika dan Privasi">
+      <span>🔔</span>
+      <span class="ethics-fab-badge">1</span>
+    </button>
+  </div>
+
   <div class="toast" id="toastMsg"></div>
 
   <!-- SCRIPT INTERAKTIF DASHBOARD (100% JavaScript Murni tanpa Sintaks Jinja2) -->
@@ -556,9 +563,11 @@
     let toastTimer = null;
 
     (function initDashboard() {
-      const saved = localStorage.getItem('libraryai_theme');
-      if (saved === 'light') {
-        document.body.classList.add('theme-light');
+      const saved = localStorage.getItem('libraryai_theme_v2');
+      if (saved === 'dark') {
+        document.body.classList.add('theme-dark');
+        document.getElementById('themeToggle').textContent = '☀️ Terang';
+      } else {
         document.getElementById('themeToggle').textContent = '🌙 Gelap';
       }
 
@@ -638,9 +647,9 @@
     }, { passive: true });
 
     function toggleTheme() {
-      const isLight = document.body.classList.toggle('theme-light');
-      localStorage.setItem('libraryai_theme', isLight ? 'light' : 'dark');
-      document.getElementById('themeToggle').textContent = isLight ? '🌙 Gelap' : '☀️ Terang';
+      const isDark = document.body.classList.toggle('theme-dark');
+      localStorage.setItem('libraryai_theme_v2', isDark ? 'dark' : 'light');
+      document.getElementById('themeToggle').textContent = isDark ? '☀️ Terang' : '🌙 Gelap';
     }
 
     function selectJenis(val, btn) {
@@ -839,6 +848,21 @@
 
     function openModal() { document.getElementById('ethicsModal').classList.add('open'); }
     function closeModal() { document.getElementById('ethicsModal').classList.remove('open'); }
+
+    function toggleEthicsPopover(forceState) {
+      const pop = document.getElementById('ethicsPopover');
+      if (!pop) return;
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : !pop.classList.contains('open');
+      pop.classList.toggle('open', shouldOpen);
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('ethicsFabWrap');
+      const pop = document.getElementById('ethicsPopover');
+      if (wrap && pop && pop.classList.contains('open') && !wrap.contains(e.target)) {
+        pop.classList.remove('open');
+      }
+    });
 
     function showToast(msg, isError = false) {
       const t = document.getElementById('toastMsg');

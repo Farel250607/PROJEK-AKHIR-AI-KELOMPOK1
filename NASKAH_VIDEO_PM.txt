@@ -1,0 +1,99 @@
+====================================================================
+PANDUAN & NASKAH REKAM VIDEO KHUSUS ROLE: KETUA / PROJECT MANAGER (PM)
+Proyek Kelompok 1 AI - Universitas Negeri Padang
+Durasi Target: +/- 2 Menit (Tanpa PPT - Langsung Dokumen & Aplikasi)
+====================================================================
+
+PERSIAPAN SEBELUM PENCET RECORD (BUKA 3 JENDELA/TAB INI):
+1. VS Code: Buka docs/L1_PROJECT_CHARTER.md, docs/L2_DESAIN_ARSITEKTUR_DAN_EKSPERIMEN.md,
+            dan docs/L3_KANBAN_DAN_PROGRESS.md (tekan Ctrl+Shift+V agar tampilan rapi)
+2. Chrome : Tab Trello (KELOMPOK 1 ARTIFICIAL INTELGENT) + Tab GitHub (PROJEK-AKHIR-AI-KELOMPOK1)
+3. Word   : LAPORAN DAN LONGBOOK.docx (siap di bagian Daftar Isi / Logbook)
+
+
+--------------------------------------------------------------------
+ADEGAN 1 - PEMBUKAAN & PEMBAGIAN 5 PERAN (00:00 - 00:30)
+--------------------------------------------------------------------
+[YANG ANDA LAKUKAN DI LAYAR]
+- Tidak perlu membuka file pembagian tugas; cukup mulai rekaman langsung (on-cam atau
+  tampilan awal layar/board Trello kelompok yang memperlihatkan 5 anggota tim).
+
+[TEKS YANG ANDA BACA]
+"Assalamualaikum warahmatullahi wabarakatuh. Perkenalkan saya Muhammad Farel Fresh Dani,
+NIM 25343022, selaku Ketua atau Project Manager Kelompok 1 pada proyek Artificial Intelligence
+berjudul Prediksi Keterlambatan Pengembalian Buku Perpustakaan.
+
+Dalam pengerjaannya, kami membagi tim menjadi 5 peran yang saling terhubung:
+saya sendiri sebagai PM pengatur arah dan jadwal; Data Engineer penyiap dan pengaman data;
+Model Engineer perakit otak AI; App Engineer pembuat web petugas; serta QA & Ethics Officer
+penguji web dan pengawas keadilan."
+
+
+--------------------------------------------------------------------
+ADEGAN 2 - MASALAH PERPUSTAKAAN, ETIKA & 3 RUMUSAN MASALAH (00:30 - 01:05)
+--------------------------------------------------------------------
+[YANG ANDA LAKUKAN DI LAYAR]
+- Pindah ke VS Code tab: docs/L1_PROJECT_CHARTER.md (tampilan Preview Ctrl+Shift+V).
+- Scroll pelan melewati bagian Simulasi Wawancara, lalu berhenti sebentar di bagian
+  "5 Ide Awal -> Rumusan Masalah Final" dan "Metrik Utama".
+
+[TEKS YANG ANDA BACA]
+"Sebagai PM, tugas awal saya adalah memetakan masalah nyata di perpustakaan lewat dokumen
+L1 Project Charter ini. Masalahnya, buku teks populer sering terlambat dikembalikan terutama
+menjelang UAS -- tingkat keterlambatannya naik sampai 41,94% -- sementara petugas selama ini
+baru mengingatkan setelah tanggal jatuh tempo lewat.
+
+Karena itu, kami merancang AI untuk menebak risiko telat sejak hari peminjaman. Tapi kami
+menetapkan batas etika tegas di sini: AI ini HANYA untuk menentukan siapa yang diberi
+pengingat lebih awal, BUKAN untuk memberi denda otomatis atau memblokir mahasiswa.
+
+Dari 5 ide masalah awal, saya merumuskannya menjadi 3 masalah terukur: seberapa akurat
+deteksinya dengan target Recall minimal 70%, fitur apa yang memicu telat, dan apakah
+sistem ini adil untuk mahasiswa, dosen, maupun staf."
+
+
+--------------------------------------------------------------------
+ADEGAN 3 - DESAIN ARSITEKTUR 4 LAPISAN (01:05 - 01:25)
+--------------------------------------------------------------------
+[YANG ANDA LAKUKAN DI LAYAR]
+- Klik tab VS Code: docs/L2_DESAIN_ARSITEKTUR_DAN_EKSPERIMEN.md pada bagian diagram
+  "Arsitektur 4 Lapisan Sistem".
+- Gerakkan kursor dari Lapisan 4 (bawah) naik ke Lapisan 1 (atas) atau sebaliknya.
+
+[TEKS YANG ANDA BACA]
+"Selanjutnya di dokumen L2 ini, saya bersama tim menyusun cetak biru sistem 4 lapisan agar
+pengerjaannya rapi: mulai dari Lapisan Data yang ID anggotanya disamarkan, Lapisan Model AI
+yang anti-kebocoran data, Lapisan API Flask dan database SQLite, sampai Lapisan Antarmuka
+web yang langsung dipakai petugas perpustakaan."
+
+
+--------------------------------------------------------------------
+ADEGAN 4 - BUKTI KOORDINASI: TRELLO <-> GITHUB, KANBAN & LAPORAN (01:25 - 02:00)
+--------------------------------------------------------------------
+[YANG ANDA LAKUKAN DI LAYAR]
+1. Pindah ke Chrome tab Trello (board: KELOMPOK 1 ARTIFICIAL INTELGENT).
+2. Klik kartu pertama di kolom PROJEK MANAGER -> tunjukkan bagian "Penjelasan Sederhana"
+   di bagian paling atas, lalu scroll sedikit dan klik salah satu lampiran GitHub Commit/File
+   sehingga langsung membuka halaman GitHub (Farel250607/PROJEK-AKHIR-AI-KELOMPOK1).
+3. Terakhir, tampilkan sekilas docs/L3_KANBAN_DAN_PROGRESS.md atau Word
+   LAPORAN DAN LONGBOOK.docx (bagian Logbook 30 Nov - 14 Des).
+
+[TEKS YANG ANDA BACA]
+"Untuk memantau kerja seluruh anggota dari 30 November sampai 14 Desember, kami menggunakan
+papan Kanban Trello ini. Setiap peran sudah memiliki penjelasan tugas yang mudah dipahami
+di tiap kartunya dan sudah terhubung langsung ke GitHub -- ketika diklik langsung mengarah
+ke commit dan berkas kodenya di repositori kelompok kami, serta terdokumentasi lengkap di
+L3 Kanban dan Laporan Logbook.
+
+Sekian tugas dari peran PM. Selanjutnya bagian pengolahan data dan perlindungan privasi
+peminjam akan dijelaskan oleh rekan saya di peran Data Engineer. Terima kasih."
+
+
+====================================================================
+CATATAN TAMBAHAN SAAT MEREKAM:
+- Baca dengan tempo santai, tidak perlu terburu-buru.
+- Jika salah ucap di tengah kalimat, diam 2 detik lalu ulangi kalimat tersebut agar mudah
+  dipotong saat editing video.
+- Tidak perlu mendemokan coding Python atau demo form web Flask di bagian PM (itu bagian
+  Data Engineer, Model Engineer, App Engineer, dan QA Officer).
+====================================================================

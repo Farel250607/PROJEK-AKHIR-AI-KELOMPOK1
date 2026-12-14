@@ -279,7 +279,13 @@ def build():
         "Dilihat dari kategori buku, buku teks memiliki tingkat keterlambatan paling tinggi sebesar 33,93% (210 dari 619 transaksi), sedangkan fiksi paling rendah sebesar 24,29% (51 dari 210 transaksi). "
         "Selain itu, transaksi menjelang akhir semester (akhir_semester = 1) mengalami lonjakan keterlambatan hingga 41,94% dibandingkan kondisi normal sebesar 26,55%.",
     )
-    add_figure(doc, "plot_eda.png", "Gambar 2.1 Proporsi keterlambatan berdasarkan jenis anggota dan kategori buku (n = 1.200).", width_in=5.2)
+    add_figure(
+        doc,
+        "plot_eda.png",
+        "Gambar 2.1 Proporsi keterlambatan berdasarkan jenis anggota dan kategori buku (n = 1.200).\n"
+        "Sumber: Olahan data eksplorasi Kelompok 1 via data/data_pipeline.py & reports/generate_figures.py dari dataset peminjaman_buku_pseudonim.csv (reports/data_exploration_summary.json).",
+        width_in=5.2,
+    )
 
     add_sub_title(doc, "2.2 Kamus Data dan Pseudonimisasi")
     add_para(
@@ -336,7 +342,13 @@ def build():
         [1.55, 0.72, 0.72, 0.72, 1.81],
         font_size=9.5,
     )
-    add_figure(doc, "plot_cv_4model.png", "Gambar 3.1 Perbandingan 5-fold CV empat model awal dan confusion matrix OOF Logistic Regression awal.", width_in=5.2)
+    add_figure(
+        doc,
+        "plot_cv_4model.png",
+        "Gambar 3.1 Perbandingan 5-fold CV empat model awal dan confusion matrix OOF Logistic Regression awal.\n"
+        "Sumber: Hasil 5-fold Stratified Cross-Validation pada 960 data latih via src/train_and_evaluate.py & reports/generate_figures.py (reports/evaluation_results.json).",
+        width_in=5.2,
+    )
 
     add_sub_title(doc, "3.2 Perbaikan Model, Optimasi Threshold, dan Evaluasi Data Uji")
     add_para(
@@ -364,7 +376,13 @@ def build():
         [1.77, 0.68, 0.75, 0.75, 0.75, 0.82],
         font_size=9.5,
     )
-    add_figure(doc, "plot_threshold_cm.png", "Gambar 3.2 Kurva pemilihan threshold dari cross_val_predict (t*=0,44) dan confusion matrix data uji.", width_in=5.2)
+    add_figure(
+        doc,
+        "plot_threshold_cm.png",
+        "Gambar 3.2 Kurva pemilihan threshold dari cross_val_predict (t*=0,44) dan confusion matrix data uji.\n"
+        "Sumber: Hasil optimasi threshold cross_val_predict dan evaluasi 240 data uji via src/train_and_evaluate.py & reports/generate_figures.py (reports/evaluation_results.json).",
+        width_in=5.2,
+    )
 
     add_sub_title(doc, "3.3 Fitur Dominan dan Profil Kesalahan (FN/FP)")
     add_para(
@@ -403,7 +421,13 @@ def build():
         "Hasilnya menunjukkan F1 data uji tetap stabil di 0,5490 (recall 0,7467), sementara selisih recall antar-jenis anggota di data uji turun drastis dari 0,2761 menjadi 0,0037 (mahasiswa 0,7463; dosen 0,7500; staf 0,7500). "
         "Dengan demikian, penghapusan jarak_km direkomendasikan untuk penerapan produksi guna menghilangkan potensi bias geografis maupun sosial-ekonomi.",
     )
-    add_figure(doc, "plot_fairness_ablasi.png", "Gambar 4.1 Hasil audit fairness OOF per jenis anggota dan perbandingan uji ablasi jarak_km.", width_in=5.2)
+    add_figure(
+        doc,
+        "plot_fairness_ablasi.png",
+        "Gambar 4.1 Hasil audit fairness OOF per jenis anggota dan perbandingan uji ablasi jarak_km.\n"
+        "Sumber: Hasil audit fairness dan uji ablasi fitur jarak_km via src/train_and_evaluate.py & reports/generate_figures.py (reports/evaluation_results.json).",
+        width_in=5.2,
+    )
 
     add_sub_title(doc, "4.2 Implementasi Aplikasi Flask dan Pengujian 6 Skenario")
     add_para(
@@ -411,9 +435,27 @@ def build():
         "Model terbaik beserta seluruh Pipeline dan threshold 0,44 disimpan menggunakan joblib ke dalam berkas models/model_terlambat.joblib. "
         "Aplikasi web Flask (app/app.py) menyediakan halaman antarmuka petugas sirkulasi, endpoint POST /predict untuk prediksi satu transaksi (JSON maupun form HTML), endpoint GET /riwayat untuk menampilkan 20 prediksi terakhir dari log SQLite (app/prediksi_log.db), tombol aksi kirim pengingat lebih awal untuk transaksi berisiko, serta tampilan responsif di layar desktop, tablet, dan ponsel.",
     )
-    add_figure(doc, "ss_app_home.png", "Gambar 4.2 Tampilan asli halaman utama aplikasi web Flask (http://127.0.0.1:5000).", width_in=5.2)
-    add_figure(doc, "ss_app_predict_risk.png", "Gambar 4.3 Tampilan asli hasil prediksi transaksi berisiko (probabilitas 95,2% terlambat dan tombol kirim pengingat aktif).", width_in=5.2)
-    add_figure(doc, "ss_app_riwayat.png", "Gambar 4.4 Tampilan asli halaman /riwayat yang menampilkan log prediksi tersimpan di SQLite.", width_in=5.2)
+    add_figure(
+        doc,
+        "ss_app_home.png",
+        "Gambar 4.2 Tampilan asli halaman utama aplikasi web Flask (http://127.0.0.1:5000).\n"
+        "Sumber: Tangkapan layar langsung antarmuka web Flask (app/app.py & app/templates/index.html) pada http://127.0.0.1:5000/.",
+        width_in=5.2,
+    )
+    add_figure(
+        doc,
+        "ss_app_predict_risk.png",
+        "Gambar 4.3 Tampilan asli hasil prediksi transaksi berisiko (probabilitas 95,2% terlambat dan tombol kirim pengingat aktif).\n"
+        "Sumber: Tangkapan layar langsung hasil eksekusi POST /predict pada aplikasi web Flask (app/app.py) dengan model models/model_terlambat.joblib.",
+        width_in=5.2,
+    )
+    add_figure(
+        doc,
+        "ss_app_riwayat.png",
+        "Gambar 4.4 Tampilan asli halaman /riwayat yang menampilkan log prediksi tersimpan di SQLite.\n"
+        "Sumber: Tangkapan layar langsung halaman GET /riwayat (app/templates/riwayat.html) yang membaca basis data SQLite app/prediksi_log.db.",
+        width_in=5.2,
+    )
 
     sc_rows = []
     for sc in TESTS["scenarios"]:
@@ -425,7 +467,13 @@ def build():
         [0.35, 1.38, 0.65, 2.49, 0.65],
         font_size=9.2,
     )
-    add_figure(doc, "ss_term_tests.png", "Gambar 4.5 Screenshot asli eksekusi terminal pengujian otomatis 6 skenario aplikasi (6/6 lulus).", width_in=5.2)
+    add_figure(
+        doc,
+        "ss_term_tests.png",
+        "Gambar 4.5 Screenshot asli eksekusi terminal pengujian otomatis 6 skenario aplikasi (6/6 lulus).\n"
+        "Sumber: Tangkapan layar langsung eksekusi terminal PowerShell pada skrip uji otomatis tests/test_app_scenarios.py (reports/test_scenarios_results.json).",
+        width_in=5.2,
+    )
 
     # ===== BAB V =====
     doc.add_page_break()
@@ -470,21 +518,21 @@ def build():
     )
 
     logbook_entries = [
-        ("1", "Sen,\n30 Nov 2026", "Ketua / PM", "Kick-off proyek: pembagian 5 peran, simulasi wawancara petugas sirkulasi, serta usulan 5 ide rumusan masalah awal.", "ss_doc_l1.png"),
-        ("2", "Sel,\n1 Des 2026", "Ketua / PM", "Finalisasi 3 rumusan masalah terukur, penetapan metrik utama (F1 & Recall >= 0,70), dan unggah L1 Project Charter.", "ss_doc_l1.png"),
-        ("3", "Rab,\n2 Des 2026", "Semua Anggota", "CP1 daring: merancang arsitektur 4 lapisan, kamus data peminjaman_buku.csv, rencana eksperimen, dan struktur repositori.", "ss_doc_l2.png"),
-        ("4", "Kam,\n3 Des 2026", "Ketua / PM", "Menyelesaikan dokumen desain L2, membuat papan Kanban dan logbook harian L3.", "ss_doc_l3.png"),
-        ("5", "Jum,\n4 Des 2026", "Data Engineer", "Menjalankan kode_awal_k1.py (1.200 transaksi, 31,17% terlambat) dan eksplorasi proporsi terlambat per jenis anggota dan kategori buku.", "plot_eda.png"),
-        ("6", "Sab,\n5 Des 2026", "Data Engineer", "Kerja mandiri akhir pekan: implementasi pseudonimisasi id_anggota (HMAC-SHA256 + salt) dan dokumentasi data/README.md.", "ss_term_eda.png"),
-        ("7", "Min,\n6 Des 2026", "Model Engineer", "Membuat tabel 5-fold CV empat model dengan ColumnTransformer dan confusion matrix OOF model awal terbaik (unggah L4 Progres 1).", "plot_cv_4model.png"),
-        ("8", "Sen,\n7 Des 2026", "Model Engineer", "CP2 presentasi progres 5 menit tatap muka; memulai rekayasa fitur rasio_telat pada src/features.py dan penyetelan GridSearchCV.", "ss_code_features.png"),
-        ("9", "Sel,\n8 Des 2026", "Model Engineer", "Penyesuaian class_weight, optimasi threshold t*=0,44 via cross_val_predict, tabel sebelum–sesudah, evaluasi data uji, dan analisis FN/FP.", "plot_threshold_cm.png"),
-        ("10", "Rab,\n9 Des 2026", "App Engineer", "Menyimpan model joblib, membangun Flask POST /predict & GET /riwayat, form petugas, tombol kirim pengingat, dan log SQLite.", "ss_app_predict_risk.png"),
-        ("11", "Kam,\n10 Des 2026", "QA & Ethics Officer", "CP3 demo internal; audit recall/FPR per jenis anggota, uji ablasi jarak_km, penyusunan Model Card, dan unggah L5 Progres 2.", "plot_fairness_ablasi.png"),
-        ("12", "Jum,\n11 Des 2026", "QA & Ethics Officer", "Menjalankan pengujian 6 skenario aplikasi Flask (6/6 lulus) dan menulis Bab 3 sampai Bab 5 laporan.", "ss_term_tests.png"),
-        ("13", "Sab,\n12 Des 2026", "Semua Anggota", "Menyelesaikan laporan teknis, slide presentasi, naskah video demo, penjelasan.md, merapikan README, serta rilis git tag v1.0 (L6).", "ss_term_git.png"),
-        ("14", "Min,\n13 Des 2026", "Semua Anggota", "Kerja mandiri akhir pekan: gladi bersih presentasi dengan stopwatch (10+5 menit) dan menyiapkan jawaban berbasis data 5 pertanyaan checkpoint.", "ss_app_riwayat.png"),
-        ("15", "Sen,\n14 Des 2026", "Semua Anggota", "Presentasi akhir tatap muka (10 menit paparan + demo + 5 menit tanya jawab) serta pengisian refleksi individu dan peer assessment (L7).", "ss_app_home.png"),
+        ("1", "Sen,\n30 Nov 2026", "Ketua / PM", "Kick-off proyek: pembagian 5 peran, simulasi wawancara petugas sirkulasi, serta usulan 5 ide rumusan masalah awal.", "ss_doc_l1.png", "Sumber: Dokumentasi docs/L1_PROJECT_CHARTER.md (Repositori GitHub Kelompok 1)."),
+        ("2", "Sel,\n1 Des 2026", "Ketua / PM", "Finalisasi 3 rumusan masalah terukur, penetapan metrik utama (F1 & Recall >= 0,70), dan unggah L1 Project Charter.", "ss_doc_l1.png", "Sumber: Finalisasi docs/L1_PROJECT_CHARTER.md (Repositori GitHub Kelompok 1)."),
+        ("3", "Rab,\n2 Des 2026", "Semua Anggota", "CP1 daring: merancang arsitektur 4 lapisan, kamus data peminjaman_buku.csv, rencana eksperimen, dan struktur repositori.", "ss_doc_l2.png", "Sumber: Dokumentasi arsitektur docs/L2_DESAIN_ARSITEKTUR_DAN_EKSPERIMEN.md."),
+        ("4", "Kam,\n3 Des 2026", "Ketua / PM", "Menyelesaikan dokumen desain L2, membuat papan Kanban dan logbook harian L3.", "ss_doc_l3.png", "Sumber: Dokumentasi papan Kanban docs/L3_KANBAN_DAN_PROGRESS.md."),
+        ("5", "Jum,\n4 Des 2026", "Data Engineer", "Menjalankan kode_awal_k1.py (1.200 transaksi, 31,17% terlambat) dan eksplorasi proporsi terlambat per jenis anggota dan kategori buku.", "plot_eda.png", "Sumber: Grafik EDA data/data_pipeline.py & reports/generate_figures.py."),
+        ("6", "Sab,\n5 Des 2026", "Data Engineer", "Kerja mandiri akhir pekan: implementasi pseudonimisasi id_anggota (HMAC-SHA256 + salt) dan dokumentasi data/README.md.", "ss_term_eda.png", "Sumber: Tangkapan layar terminal eksekusi data/data_pipeline.py (HMAC-SHA256)."),
+        ("7", "Min,\n6 Des 2026", "Model Engineer", "Membuat tabel 5-fold CV empat model dengan ColumnTransformer dan confusion matrix OOF model awal terbaik (unggah L4 Progres 1).", "plot_cv_4model.png", "Sumber: Grafik 5-fold CV via src/train_and_evaluate.py & reports/generate_figures.py."),
+        ("8", "Sen,\n7 Des 2026", "Model Engineer", "CP2 presentasi progres 5 menit tatap muka; memulai rekayasa fitur rasio_telat pada src/features.py dan penyetelan GridSearchCV.", "ss_code_features.png", "Sumber: Tangkapan layar kode sumber src/features.py (LibraryFeatureEngineer)."),
+        ("9", "Sel,\n8 Des 2026", "Model Engineer", "Penyesuaian class_weight, optimasi threshold t*=0,44 via cross_val_predict, tabel sebelum–sesudah, evaluasi data uji, dan analisis FN/FP.", "plot_threshold_cm.png", "Sumber: Grafik threshold & confusion matrix via src/train_and_evaluate.py."),
+        ("10", "Rab,\n9 Des 2026", "App Engineer", "Menyimpan model joblib, membangun Flask POST /predict & GET /riwayat, form petugas, tombol kirim pengingat, dan log SQLite.", "ss_app_predict_risk.png", "Sumber: Tangkapan layar web Flask POST /predict (http://127.0.0.1:5000/)."),
+        ("11", "Kam,\n10 Des 2026", "QA & Ethics Officer", "CP3 demo internal; audit recall/FPR per jenis anggota, uji ablasi jarak_km, penyusunan Model Card, dan unggah L5 Progres 2.", "plot_fairness_ablasi.png", "Sumber: Grafik audit fairness & ablasi jarak_km via src/train_and_evaluate.py."),
+        ("12", "Jum,\n11 Des 2026", "QA & Ethics Officer", "Menjalankan pengujian 6 skenario aplikasi Flask (6/6 lulus) dan menulis Bab 3 sampai Bab 5 laporan.", "ss_term_tests.png", "Sumber: Tangkapan layar terminal uji otomatis tests/test_app_scenarios.py (6/6 lulus)."),
+        ("13", "Sab,\n12 Des 2026", "Semua Anggota", "Menyelesaikan laporan teknis, slide presentasi, naskah video demo, penjelasan.md, merapikan README, serta rilis git tag v1.0 (L6).", "ss_term_git.png", "Sumber: Tangkapan layar terminal log Git & rilis v1.0 (github.com/Farel250607)."),
+        ("14", "Min,\n13 Des 2026", "Semua Anggota", "Kerja mandiri akhir pekan: gladi bersih presentasi dengan stopwatch (10+5 menit) dan menyiapkan jawaban berbasis data 5 pertanyaan checkpoint.", "ss_app_riwayat.png", "Sumber: Tangkapan layar halaman Flask GET /riwayat & basis data app/prediksi_log.db."),
+        ("15", "Sen,\n14 Des 2026", "Semua Anggota", "Presentasi akhir tatap muka (10 menit paparan + demo + 5 menit tanya jawab) serta pengisian refleksi individu dan peer assessment (L7).", "ss_app_home.png", "Sumber: Tangkapan layar halaman utama Flask http://127.0.0.1:5000/ (app/app.py)."),
     ]
 
     # Lebar total = 0.32 + 0.85 + 0.85 + 1.80 + 1.70 = 5.52 in (pas di kertas Portrait A4)
@@ -511,7 +559,7 @@ def build():
         r.font.size = Pt(9.5)
         r.font.color.rgb = BLACK
 
-    for i, (no, tgl, pic, keg, img_file) in enumerate(logbook_entries):
+    for i, (no, tgl, pic, keg, img_file, src_txt) in enumerate(logbook_entries):
         row = tbl.rows[i + 1]
         prevent_row_split(row)
         for j, txt in enumerate([no, tgl, pic, keg]):
@@ -536,6 +584,16 @@ def build():
         p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p_img.paragraph_format.space_after = Pt(0)
         p_img.add_run().add_picture(str(FIG_DIR / img_file), width=Inches(1.56))
+        p_src = c_img.add_paragraph()
+        p_src.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_src.paragraph_format.space_before = Pt(3)
+        p_src.paragraph_format.space_after = Pt(0)
+        p_src.paragraph_format.line_spacing = 1.05
+        rs = p_src.add_run(src_txt)
+        rs.italic = True
+        rs.font.name = "Times New Roman"
+        rs.font.size = Pt(8.0)
+        rs.font.color.rgb = BLACK
 
     doc.save(str(OUT_DOCX))
     print("Successfully built plain Word report:", OUT_DOCX)

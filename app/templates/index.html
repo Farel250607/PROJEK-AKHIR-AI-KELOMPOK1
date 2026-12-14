@@ -6,10 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LibraryAI — Dasbor Petugas Perpustakaan UNP</title>
   <!-- Favicon logo maskot perpustakaan modern -->
-  <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo_library.png') }}?v=unp2026_v2" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}?v=unp2026_v2" />
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo_library.png') }}?v=unp2026_v8" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}?v=unp2026_v8" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='officer_compact.css') }}?v=unp2026_v8" />
 </head>
-<body data-has-result="{{ '1' if result else '0' }}" data-has-error="{{ '1' if errors else '0' }}" data-error-msg="{{ errors[0] if errors else '' }}" data-next-id="{{ next_id }}">
+<body data-has-result="{{ '1' if result else '0' }}" data-has-error="{{ '1' if errors else '0' }}" data-error-msg="{{ errors[0] if errors else '' }}" data-next-id="{{ next_id }}" data-today="{{ calendar_info.tanggal }}">
   <!-- Backdrop gelap untuk menutup laci sidebar di HP & Tablet -->
   <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
 
@@ -18,7 +19,7 @@
     <div>
       <div class="brand-lockup">
         <div class="brand-badge">
-          <img src="{{ url_for('static', filename='logo_library.png') }}?v=unp2026_v2" alt="Logo LibraryAI" width="42" height="42" style="width:42px;height:42px;object-fit:contain;border-radius:8px;display:block;" />
+          <img src="{{ url_for('static', filename='logo_library.png') }}?v=unp2026_v8" alt="Logo LibraryAI" width="42" height="42" style="width:42px;height:42px;object-fit:contain;border-radius:8px;display:block;" />
         </div>
         <div class="brand-text">
           <h2>LibraryAI</h2>
@@ -88,79 +89,36 @@
     </header>
 
     <main class="container">
-      <!-- 1. BARIS RINGKASAN: KPI 2x2 + RINGKASAN DESK -->
-      <section class="top-dashboard-row" id="command-center">
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <div class="kpi-top">
-              <span class="kpi-title">Recall Data Uji</span>
-              <span class="kpi-icon-circle">🎯</span>
-            </div>
-            <div class="kpi-value">{{ "%.1f"|format((model_info.test_metrics.get('recall', 0.76)) * 100) }}%</div>
-            <div class="kpi-sub">
-              <span class="kpi-delta delta-green">Sangat Baik ≥ 75%</span>
-              <span>57/75 telat tertangkap</span>
-            </div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-top">
-              <span class="kpi-title">F1-Score Uji</span>
-              <span class="kpi-icon-circle">⚖️</span>
-            </div>
-            <div class="kpi-value">{{ "%.4f"|format(model_info.test_metrics.get('f1', 0.5534)) }}</div>
-            <div class="kpi-sub">
-              <span class="kpi-delta delta-cyan">Baik ≥ 0.55</span>
-              <span>Threshold t*={{ model_info.threshold }}</span>
-            </div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-top">
-              <span class="kpi-title">ROC-AUC Score</span>
-              <span class="kpi-icon-circle">📈</span>
-            </div>
-            <div class="kpi-value">{{ "%.4f"|format(model_info.test_metrics.get('roc_auc', 0.7274)) }}</div>
-            <div class="kpi-sub">
-              <span class="kpi-delta delta-indigo">Prec {{ "%.3f"|format(model_info.test_metrics.get('precision', 0.4351)) }}</span>
-              <span>240 data uji</span>
-            </div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-top">
-              <span class="kpi-title">Uji Aplikasi</span>
-              <span class="kpi-icon-circle">🛡️</span>
-            </div>
-            <div class="kpi-value">6 / 6</div>
-            <div class="kpi-sub">
-              <span class="kpi-delta delta-green">100% Lulus</span>
-              <span>150 Anggota Tersinkron</span>
-            </div>
-          </div>
+      <!-- 1. STRIP RINGKAS ATAS -->
+      <section class="unified-top-strip" id="command-center">
+        <div class="strip-brand-title">
+          <span class="strip-kicker">Perpustakaan UNP · {{ calendar_info.semester_akademik }}</span>
+          <h1>Catat Peminjaman &amp; Deteksi Dini Keterlambatan</h1>
         </div>
-
-        <div class="hero-banner">
-          <div>
-            <div class="hero-kicker">Perpustakaan UNP · {{ calendar_info.semester_akademik }}</div>
-            <h1>Catat Peminjaman &amp; Deteksi Risiko Terlambat</h1>
-            <p class="hero-sub">
-              Pilih kelompok <strong>Mahasiswa</strong>, <strong>Dosen</strong>, atau <strong>Staf</strong> — data profil, batas pinjam, dan kalender UNP langsung terisi otomatis.
-            </p>
+        <div class="strip-metrics-row">
+          <div class="strip-stat-chip">
+            <span class="strip-stat-val">{{ db_stats.total }}</span>
+            <span class="strip-stat-lbl">Transaksi</span>
           </div>
-          <div class="hero-stats-inline">
-            <div class="hero-stat-pill">
-              <span class="hero-stat-val">{{ db_stats.total }}</span>
-              <span class="hero-stat-label">Total Transaksi</span>
-            </div>
-            <div class="hero-stat-pill">
-              <span class="hero-stat-val txt-late">{{ db_stats.total_berisiko }}</span>
-              <span class="hero-stat-label">Perlu Pengingat</span>
-            </div>
-            <div class="hero-stat-pill">
-              <span class="hero-stat-val text-cyan">{{ db_stats.total_terkirim }}</span>
-              <span class="hero-stat-label">Pengingat Terkirim</span>
-            </div>
+          <div class="strip-stat-chip">
+            <span class="strip-stat-val txt-late">{{ db_stats.total_berisiko }}</span>
+            <span class="strip-stat-lbl">Berisiko</span>
+          </div>
+          <div class="strip-stat-chip">
+            <span class="strip-stat-val text-cyan">{{ db_stats.total_terkirim }}</span>
+            <span class="strip-stat-lbl">Pengingat</span>
+          </div>
+          <div class="strip-stat-chip">
+            <span class="strip-stat-val txt-safe">{{ "%.1f"|format((model_info.test_metrics.get('recall', 0.76)) * 100) }}%</span>
+            <span class="strip-stat-lbl">Recall</span>
+          </div>
+          <div class="strip-stat-chip">
+            <span class="strip-stat-val">{{ "%.4f"|format(model_info.test_metrics.get('f1', 0.5534)) }}</span>
+            <span class="strip-stat-lbl">F1</span>
+          </div>
+          <div class="strip-stat-chip">
+            <span class="strip-stat-val txt-safe">6/6</span>
+            <span class="strip-stat-lbl">Uji App</span>
           </div>
         </div>
       </section>
@@ -192,10 +150,10 @@
             {% set cur_kat = form_data.get('kategori_buku', 'teks') %}
             <input type="hidden" id="jenis_anggota" name="jenis_anggota" value="{{ cur_jenis }}" />
 
-            <!-- LANGKAH 1: PILIH KELOMPOK PERAN -> DAFTAR TERFILTER OTOMATIS -->
-            <div class="step-section">
-              <div class="step-head">
-                <div class="step-title">
+            <!-- LANGKAH 1: PILIH ANGGOTA (BERSIH, TANPA DUPLIKASI INPUT) -->
+            <div class="clean-section">
+              <div class="clean-sec-head">
+                <div class="clean-sec-title">
                   <span class="step-num">1</span>
                   <span>Pilih Kelompok &amp; Anggota</span>
                 </div>
@@ -214,21 +172,29 @@
                 </button>
               </div>
 
-              <div class="picker-row">
-                <div class="form-group picker-main">
+              <div class="picker-row {{ 'no-smt' if cur_jenis != 'mahasiswa' else '' }}" id="pickerRow">
+                <div class="form-group autocomplete-wrap" id="searchAutocompleteWrap">
+                  <label for="memberSearchBox">Cari Nama atau ID</label>
+                  <input class="well-input" type="text" id="memberSearchBox" autocomplete="off"
+                         placeholder="🔍 Ketik 1 huruf (mis. r / nadia)..."
+                         oninput="onMemberSearchInput()" onfocus="onMemberSearchFocus()" onkeydown="onMemberSearchKeydown(event)" />
+                  <div class="autocomplete-menu" id="memberAutocomplete" role="listbox" aria-label="Hasil Pencarian Anggota"></div>
+                </div>
+
+                <div class="form-group">
                   <label for="memberQuickSelect" id="memberQuickLabel">
-                    Daftar Anggota Terdaftar
-                    <span id="memberQuickCountHint">Hanya menampilkan kelompok terpilih</span>
+                    Pilih dari Daftar
+                    <span id="memberQuickCountHint">Tersinkron</span>
                   </label>
                   <select class="well-input" id="memberQuickSelect" onchange="pickQuickMember(this)">
                     <option value="">-- Pilih anggota --</option>
                   </select>
                 </div>
 
-                <div class="form-group picker-smt" id="semesterFilterWrap">
+                <div class="form-group {{ 'hidden-field' if cur_jenis != 'mahasiswa' else '' }}" id="semesterFilterWrap">
                   <label for="semesterFilterQuick">Filter Smt</label>
                   <select class="well-input" id="semesterFilterQuick" onchange="onSemesterFilterChange()">
-                    <option value="all">Semua Smt</option>
+                    <option value="all">Semua</option>
                     {% for s in range(1, 9) %}
                     <option value="{{ s }}">Smt {{ s }}</option>
                     {% endfor %}
@@ -236,82 +202,101 @@
                 </div>
               </div>
 
-              <div class="form-grid">
-                <div class="form-group">
-                  <label for="id_anggota">ID Anggota</label>
-                  <input class="well-input" type="text" id="id_anggota" name="id_anggota" list="dummyIdList"
-                         placeholder="Misal: A10501 / A10101" value="{{ form_data.get('id_anggota', 'A10501') }}" oninput="checkIdStatusHint(true)" />
-                  <datalist id="dummyIdList"></datalist>
+              <!-- Kartu Ringkas Anggota Terpilih (Menggantikan 5 Input Duplikat) -->
+              <div class="member-profile-card" id="memberProfileCard">
+                <div class="mp-top">
+                  <div class="mp-identity">
+                    <span class="mp-name" id="summaryName">{{ form_data.get('nama_anggota', 'Rizky Pratama') }}</span>
+                    <span class="mp-id-badge" id="summaryId">{{ form_data.get('id_anggota', 'A10501') }}</span>
+                    <span class="mp-role-pill" id="summaryRole">{{ cur_jenis|capitalize }}</span>
+                  </div>
+                  <div class="mp-actions">
+                    <button type="button" class="btn-chip" id="toggleEditBtn" style="padding:4px 10px; font-size:0.75rem;" onclick="toggleManualEditDrawer()">✏️ Ubah Data</button>
+                  </div>
                 </div>
-
-                <div class="form-group">
-                  <label for="nama_anggota">Nama Anggota <span>Terisi otomatis</span></label>
-                  <input class="well-input" type="text" id="nama_anggota" name="nama_anggota"
-                         placeholder="Nama lengkap anggota" value="{{ form_data.get('nama_anggota', 'Rizky Pratama') }}" />
-                </div>
-
-                <div class="form-group full" id="semesterWrap">
-                  <label for="semester">Semester Mahasiswa (1–8) <span id="semesterScopeHint">Khusus Mahasiswa</span></label>
-                  <select class="well-input" id="semester" name="semester" data-selected="{{ form_data.get('semester', '5') }}">
-                    {% for s in range(1, 9) %}
-                    <option value="{{ s }}" {{ 'selected' if (form_data.get('semester', '5')|string) == (s|string) else '' }}>Semester {{ s }}</option>
-                    {% endfor %}
-                  </select>
+                <div class="mp-meta-line" id="summaryMeta">
+                  {% if cur_jenis == 'mahasiswa' %}<span>Semester: <strong>{{ form_data.get('semester', '5') }}</strong></span>{% endif %}
+                  <span>Jarak Kampus: <strong>{{ form_data.get('jarak_km', '12.0') }} km</strong></span>
+                  <span>Riwayat Pinjam: <strong>{{ form_data.get('riwayat_pinjam', '10') }}x</strong></span>
+                  <span>Pernah Telat: <strong>{{ form_data.get('riwayat_telat', '2') }}x</strong></span>
                 </div>
               </div>
 
-              <div id="memberStatusHint" class="text-sec" style="font-size:0.74rem; margin-top:6px;">
-                Pilih anggota dari daftar atau ketik ID untuk mengisi data otomatis.
-              </div>
-
-              <!-- Ringkasan Data Otomatis (Tersinkron SQLite) -->
-              <div class="auto-profile-box">
-                <div class="auto-profile-head">
-                  <span>📌 Data Profil Otomatis (Sinkron Database)</span>
-                  <span class="live-ratio-pill" id="liveRatioLabel">rasio: 0.20</span>
+              <!-- Panel Edit Manual (Terbuka Hanya Saat Klik "Ubah Data" atau "Anggota Baru") -->
+              <div class="manual-edit-drawer {{ '' if errors else 'hidden-field' }}" id="manualMemberEditPanel">
+                <div class="manual-grid-2 {{ 'no-smt' if cur_jenis != 'mahasiswa' else '' }}" id="manualIdentityGrid">
+                  <div class="form-group">
+                    <label for="id_anggota">ID Anggota</label>
+                    <input class="well-input" type="text" id="id_anggota" name="id_anggota" list="dummyIdList"
+                           placeholder="A10501" value="{{ form_data.get('id_anggota', 'A10501') }}" oninput="checkIdStatusHint(true); updateMemberSummaryUI();" />
+                    <datalist id="dummyIdList"></datalist>
+                  </div>
+                  <div class="form-group">
+                    <label for="nama_anggota">Nama Anggota</label>
+                    <input class="well-input" type="text" id="nama_anggota" name="nama_anggota"
+                           placeholder="Nama lengkap" value="{{ form_data.get('nama_anggota', 'Rizky Pratama') }}" oninput="onNameFieldInput(); updateMemberSummaryUI();" />
+                  </div>
+                  <div class="form-group {{ 'hidden-field' if cur_jenis != 'mahasiswa' else '' }}" id="semesterWrap">
+                    <label for="semester">Semester (1–8)</label>
+                    <select class="well-input" id="semester" name="semester" data-selected="{{ form_data.get('semester', '5') }}" onchange="updateMemberSummaryUI()">
+                      {% for s in range(1, 9) %}
+                      <option value="{{ s }}" {{ 'selected' if (form_data.get('semester', '5')|string) == (s|string) else '' }}>Semester {{ s }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
                 </div>
-                <div class="auto-grid-3">
+                <div class="manual-grid-3">
                   <div class="form-group">
                     <label for="jarak_km">Jarak (km)</label>
                     <input class="well-input" type="number" step="0.1" id="jarak_km" name="jarak_km"
-                           value="{{ form_data.get('jarak_km', '12.0') }}" />
+                           value="{{ form_data.get('jarak_km', '12.0') }}" oninput="updateMemberSummaryUI()" />
                   </div>
                   <div class="form-group">
                     <label for="riwayat_pinjam">Total Pinjam</label>
                     <input class="well-input" type="number" id="riwayat_pinjam" name="riwayat_pinjam"
-                           value="{{ form_data.get('riwayat_pinjam', '10') }}" oninput="updateLiveRatio()" />
+                           value="{{ form_data.get('riwayat_pinjam', '10') }}" oninput="updateLiveRatio(); updateMemberSummaryUI();" />
                   </div>
                   <div class="form-group">
-                    <label for="riwayat_telat">Total Telat</label>
+                    <label for="riwayat_telat">Total Telat (<span class="live-ratio-pill" id="liveRatioLabel">rasio: 0.20</span>)</label>
                     <input class="well-input" type="number" id="riwayat_telat" name="riwayat_telat"
-                           value="{{ form_data.get('riwayat_telat', '2') }}" oninput="updateLiveRatio()" />
+                           value="{{ form_data.get('riwayat_telat', '2') }}" oninput="updateLiveRatio(); updateMemberSummaryUI();" />
                   </div>
+                </div>
+                <div id="memberStatusHint" class="text-sec" style="font-size:0.72rem; margin-top:6px;">
+                  Data terisi otomatis dari database anggota.
                 </div>
               </div>
             </div>
 
-            <!-- LANGKAH 2: DETAIL BUKU & KALENDER UNP -->
-            <div class="step-section" style="margin-bottom: 0;">
-              <div class="step-head">
-                <div class="step-title">
+            <!-- LANGKAH 2: DETAIL BUKU & PERIODE OTOMATIS SESUAI TANGGAL -->
+            <div class="clean-section">
+              <div class="clean-sec-head">
+                <div class="clean-sec-title">
                   <span class="step-num">2</span>
                   <span>Detail Buku &amp; Tanggal Pinjam</span>
                 </div>
               </div>
 
-              <div class="form-grid">
-                <div class="form-group full">
-                  <label for="kategori_buku">Kategori Buku <span>Pilih kategori atau ketik baru</span></label>
-                  <div class="segmented-group" style="margin-bottom:8px;" id="segKat">
+              <input type="hidden" id="akhir_semester" name="akhir_semester" value="{{ '1' if form_data.get('akhir_semester') in ['1', 1] else '0' }}" data-selected="{{ '1' if form_data.get('akhir_semester') in ['1', 1] else '0' }}" />
+
+              <div class="form-group">
+                <label for="kategori_buku">Kategori Buku</label>
+                <div class="kat-inline-row">
+                  <div class="segmented-group" id="segKat">
                     <button type="button" class="seg-btn" data-kat="teks" onclick="selectKategori('teks', this)">📘 Teks</button>
                     <button type="button" class="seg-btn" data-kat="referensi" onclick="selectKategori('referensi', this)">📚 Referensi</button>
                     <button type="button" class="seg-btn" data-kat="fiksi" onclick="selectKategori('fiksi', this)">📖 Fiksi</button>
                     <button type="button" class="seg-btn" data-kat="jurnal" onclick="selectKategori('jurnal', this)">📑 Jurnal</button>
                   </div>
-                  <input class="well-input" type="text" id="kategori_buku" name="kategori_buku"
-                         value="{{ cur_kat }}" placeholder="teks / referensi / fiksi / jurnal / majalah" oninput="syncKategoriPills()" />
+                  <button type="button" class="btn-chip" style="padding:5px 10px; font-size:0.75rem; flex-shrink:0;" onclick="toggleCustomKat()">+ Lainnya</button>
                 </div>
+                <div class="kat-custom-wrap {{ '' if cur_kat not in ['teks', 'referensi', 'fiksi', 'jurnal'] else 'hidden-field' }}" id="katCustomWrap">
+                  <input class="well-input" type="text" id="kategori_buku" name="kategori_buku"
+                         value="{{ cur_kat }}" placeholder="Ketik kategori lain (mis. majalah)" oninput="syncKategoriPills()" />
+                </div>
+              </div>
 
+              <div class="detail-grid-3" style="margin-top:10px;">
                 <div class="form-group">
                   <label for="jumlah_buku">Jumlah Buku (1–5)</label>
                   <input class="well-input" type="number" id="jumlah_buku" name="jumlah_buku"
@@ -319,7 +304,7 @@
                 </div>
 
                 <div class="form-group">
-                  <label for="batas_hari">Lama Pinjam (Hari) <span>Otomatis peran</span></label>
+                  <label for="batas_hari">Lama Pinjam (Hari)</label>
                   <input class="well-input" type="number" id="batas_hari" name="batas_hari"
                          value="{{ form_data.get('batas_hari', '7') }}" />
                 </div>
@@ -327,22 +312,18 @@
                 <div class="form-group">
                   <label for="tanggal_transaksi">Tanggal Transaksi</label>
                   <input class="well-input" type="date" id="tanggal_transaksi" name="tanggal_transaksi"
-                         value="{{ form_data.get('tanggal_transaksi', calendar_info.tanggal) }}" onchange="syncAcademicCalendar()" />
+                         value="{{ form_data.get('tanggal_transaksi', calendar_info.tanggal) }}" onchange="syncAcademicCalendar()" oninput="syncAcademicCalendar()" />
                 </div>
+              </div>
 
-                <div class="form-group">
-                  <label for="akhir_semester">Periode Akademik (SK UNP)</label>
-                  <select class="well-input" id="akhir_semester" name="akhir_semester" data-selected="{{ '1' if form_data.get('akhir_semester') in ['1', 1] else '0' }}">
-                    <option value="0">Masa Kuliah Normal (0)</option>
-                    <option value="1">Menjelang Akhir / UAS (1)</option>
-                  </select>
+              {% set is_uas_init = form_data.get('akhir_semester') in ['1', 1] %}
+              <div class="period-auto-strip {{ 'is-uas' if is_uas_init else '' }}" id="calendarPhaseHint">
+                <div>
+                  📅 <strong>{{ calendar_info.semester_akademik }}</strong> · <span id="calendarPhaseActivity">{{ calendar_info.kegiatan }}</span>
                 </div>
-
-                <div class="form-group full">
-                  <div class="calendar-hint-box" id="calendarPhaseHint" style="margin-top:0;">
-                    📅 <strong>{{ calendar_info.semester_akademik }}</strong> · {{ calendar_info.kegiatan }} ({{ calendar_info.rentang }}) — <em>{{ calendar_info.sk_rektor }}</em>
-                  </div>
-                </div>
+                <span class="status-pill {{ 'pill-late' if is_uas_init else 'pill-safe' }}" id="periodStatusBadge">
+                  {{ '⚠️ UAS / Minggu Tenang (1)' if is_uas_init else '✅ Kuliah Normal (0)' }}
+                </span>
               </div>
             </div>
 
@@ -370,7 +351,7 @@
                 <span class="led-dot no-shadow {{ 'bg-late' if is_late else 'bg-safe' }}"></span>
                 {{ result.label }}
               </span>
-              <span class="card-badge">Log #{{ result.log_id }} · {{ result.nama_anggota }} (<code>{{ result.id_anggota_pseudonim }}</code>)</span>
+              <span class="card-badge" title="{{ result.id_anggota_pseudonim }}">Log #{{ result.log_id }} · {{ result.nama_anggota }}</span>
             </div>
 
             <div class="gauge-wrap">
@@ -404,7 +385,7 @@
                 Alasan Utama Prediksi Ini
               </div>
               <div class="contrib-list">
-                {% for f in result.faktor_kontribusi %}
+                {% for f in result.faktor_kontribusi[:4] %}
                 {% set pct_w = [[(f.impact|abs * 85)|round(0), 10]|max, 100]|min %}
                 <div class="contrib-row">
                   <span class="text-pri" style="overflow:hidden; text-overflow:ellipsis;">{{ f.feature }}</span>
@@ -544,7 +525,57 @@
 
       <!-- 4. STATISTIK & AUDIT FAIRNESS MODEL AI (DI BAGIAN BAWAH) -->
       {% if eval_summary %}
-      <section class="bento-analytics" id="analitik-fairness">
+      <section class="kpi-grid-4" id="analitik-fairness">
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-title">Recall Data Uji</span>
+            <span class="kpi-icon-circle">🎯</span>
+          </div>
+          <div class="kpi-value">{{ "%.1f"|format((model_info.test_metrics.get('recall', 0.76)) * 100) }}%</div>
+          <div class="kpi-sub">
+            <span class="kpi-delta delta-green">Sangat Baik ≥ 75%</span>
+            <span>57/75 telat tertangkap</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-title">F1-Score Uji</span>
+            <span class="kpi-icon-circle">⚖️</span>
+          </div>
+          <div class="kpi-value">{{ "%.4f"|format(model_info.test_metrics.get('f1', 0.5534)) }}</div>
+          <div class="kpi-sub">
+            <span class="kpi-delta delta-cyan">Baik ≥ 0.55</span>
+            <span>Threshold t*={{ model_info.threshold }}</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-title">ROC-AUC Score</span>
+            <span class="kpi-icon-circle">📈</span>
+          </div>
+          <div class="kpi-value">{{ "%.4f"|format(model_info.test_metrics.get('roc_auc', 0.7274)) }}</div>
+          <div class="kpi-sub">
+            <span class="kpi-delta delta-indigo">Prec {{ "%.3f"|format(model_info.test_metrics.get('precision', 0.4351)) }}</span>
+            <span>240 data uji</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-title">Uji Aplikasi</span>
+            <span class="kpi-icon-circle">🛡️</span>
+          </div>
+          <div class="kpi-value">6 / 6</div>
+          <div class="kpi-sub">
+            <span class="kpi-delta delta-green">100% Lulus</span>
+            <span>150 Anggota Tersinkron</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="bento-analytics">
         <div class="card">
           <div class="card-header">
             <h2>Perbandingan Model AI (5-Fold CV &amp; Uji)</h2>
@@ -689,6 +720,7 @@
       toggleSemesterField(initialRole);
       populateMemberDirectoryByRole(initialRole, true);
       updateLiveRatio();
+      updateMemberSummaryUI();
       syncKategoriPills();
       checkIdStatusHint(false);
       startLiveClock();
@@ -712,11 +744,214 @@
       }
     })();
 
+    let acActiveIdx = -1;
+    let acCurrentMatches = [];
+
+    function getAllDirectoryMembers() {
+      return [
+        ...(MEMBER_DIRECTORY.mahasiswa || []),
+        ...(MEMBER_DIRECTORY.dosen || []),
+        ...(MEMBER_DIRECTORY.staf || []),
+      ];
+    }
+
+    function escapeHtmlStr(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function getRoleDisplayName(role) {
       if (role === 'dosen') return 'Dosen';
       if (role === 'staf') return 'Staf';
       return 'Mahasiswa';
     }
+
+    function toggleManualEditDrawer(forceOpen) {
+      const panel = document.getElementById('manualMemberEditPanel');
+      const btn = document.getElementById('toggleEditBtn');
+      if (!panel) return;
+      const shouldShow = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden-field');
+      panel.classList.toggle('hidden-field', !shouldShow);
+      if (btn) {
+        btn.textContent = shouldShow ? '✓ Selesai Edit' : '✏️ Ubah Data';
+      }
+    }
+
+    function toggleCustomKat(forceOpen) {
+      const wrap = document.getElementById('katCustomWrap');
+      const inp = document.getElementById('kategori_buku');
+      if (!wrap) return;
+      const shouldShow = typeof forceOpen === 'boolean' ? forceOpen : wrap.classList.contains('hidden-field');
+      wrap.classList.toggle('hidden-field', !shouldShow);
+      if (shouldShow && inp) inp.focus();
+    }
+
+    function updateMemberSummaryUI() {
+      const nama = (document.getElementById('nama_anggota').value || '').trim() || 'Anggota Baru';
+      const rid = (document.getElementById('id_anggota').value || '').trim() || '-';
+      const role = document.getElementById('jenis_anggota').value || 'mahasiswa';
+      const jarak = document.getElementById('jarak_km').value || '0';
+      const pinjam = parseInt(document.getElementById('riwayat_pinjam').value || '0', 10);
+      const telat = parseInt(document.getElementById('riwayat_telat').value || '0', 10);
+      const smtEl = document.getElementById('semester');
+      const ratioPct = pinjam > 0 ? Math.round((telat / pinjam) * 100) + '%' : 'Baru (0x)';
+
+      const nEl = document.getElementById('summaryName');
+      const idEl = document.getElementById('summaryId');
+      const rEl = document.getElementById('summaryRole');
+      const mEl = document.getElementById('summaryMeta');
+      if (nEl) nEl.textContent = nama;
+      if (idEl) idEl.textContent = rid;
+      if (rEl) {
+        rEl.textContent = getRoleDisplayName(role);
+      }
+      if (mEl) {
+        const smtHtml = (role === 'mahasiswa' && smtEl && smtEl.value)
+          ? ('<span>Semester: <strong>' + escapeHtmlStr(smtEl.value) + '</strong></span>')
+          : '';
+        mEl.innerHTML =
+          smtHtml +
+          '<span>Jarak Kampus: <strong>' + escapeHtmlStr(jarak) + ' km</strong></span>' +
+          '<span>Riwayat Pinjam: <strong>' + pinjam + 'x</strong></span>' +
+          '<span>Pernah Telat: <strong>' + telat + 'x (' + ratioPct + ')</strong></span>';
+      }
+    }
+
+    function closeAutocompleteMenu() {
+      const menu = document.getElementById('memberAutocomplete');
+      if (menu) {
+        menu.classList.remove('open');
+        menu.innerHTML = '';
+      }
+      acActiveIdx = -1;
+      acCurrentMatches = [];
+    }
+
+    function selectAutocompleteMember(member) {
+      if (!member) return;
+      const box = document.getElementById('memberSearchBox');
+      if (box) box.value = member.nama_anggota;
+      document.getElementById('id_anggota').value = member.id_anggota_kode;
+      document.getElementById('id_anggota').classList.remove('input-error');
+      applyMemberProfile(member);
+      checkIdStatusHint(false);
+      closeAutocompleteMenu();
+      toggleManualEditDrawer(false);
+      showToast('✅ Dipilih: ' + member.nama_anggota + ' (' + getRoleDisplayName(member.jenis_anggota) + ')');
+    }
+
+    function renderAutocompleteMenu(queryRaw) {
+      const menu = document.getElementById('memberAutocomplete');
+      if (!menu) return;
+      const q = (queryRaw || '').trim().toLowerCase().replace(/\([a-z]\d+\)$/i, '').trim();
+      if (!q) {
+        closeAutocompleteMenu();
+        return;
+      }
+
+      const activeRole = document.getElementById('jenis_anggota').value || 'mahasiswa';
+      const inRole = (MEMBER_DIRECTORY[activeRole] || []).filter(m =>
+        m.nama_anggota.toLowerCase().includes(q) || m.id_anggota_kode.toLowerCase().includes(q)
+      );
+      const otherRoles = getAllDirectoryMembers().filter(m =>
+        m.jenis_anggota !== activeRole &&
+        (m.nama_anggota.toLowerCase().includes(q) || m.id_anggota_kode.toLowerCase().includes(q))
+      );
+
+      acCurrentMatches = [...inRole, ...otherRoles].slice(0, 15);
+      acActiveIdx = -1;
+
+      if (acCurrentMatches.length === 0) {
+        menu.innerHTML = '<div class="ac-empty">Tidak ada anggota dengan kata "' + escapeHtmlStr(q) + '".</div>';
+        menu.classList.add('open');
+        return;
+      }
+
+      menu.innerHTML = '';
+      acCurrentMatches.forEach((m, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ac-item';
+        btn.setAttribute('role', 'option');
+        const smtInfo = (m.jenis_anggota === 'mahasiswa' && m.semester) ? ('Smt ' + m.semester + ' · ') : '';
+        const roleIcon = m.jenis_anggota === 'dosen' ? '👨‍🏫' : (m.jenis_anggota === 'staf' ? '🏛️' : '🎓');
+        btn.innerHTML =
+          '<div class="ac-main">' +
+            '<span class="ac-name">' + escapeHtmlStr(m.nama_anggota) + '</span>' +
+            '<span class="ac-sub">' + escapeHtmlStr(m.id_anggota_kode) + ' · ' + smtInfo + m.jarak_km + ' km · telat ' + m.riwayat_telat + '/' + m.riwayat_pinjam + '</span>' +
+          '</div>' +
+          '<span class="ac-role-badge">' + roleIcon + ' ' + getRoleDisplayName(m.jenis_anggota) + '</span>';
+        btn.addEventListener('mousedown', (ev) => {
+          ev.preventDefault();
+          selectAutocompleteMember(acCurrentMatches[idx]);
+        });
+        menu.appendChild(btn);
+      });
+      menu.classList.add('open');
+    }
+
+    function onMemberSearchFocus() {
+      const box = document.getElementById('memberSearchBox');
+      if (box && box.value.trim().length >= 1) {
+        renderAutocompleteMenu(box.value);
+      }
+    }
+
+    function onMemberSearchKeydown(ev) {
+      const menu = document.getElementById('memberAutocomplete');
+      if (!menu || !menu.classList.contains('open') || acCurrentMatches.length === 0) return;
+      const items = menu.querySelectorAll('.ac-item');
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        acActiveIdx = (acActiveIdx + 1) % acCurrentMatches.length;
+      } else if (ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        acActiveIdx = (acActiveIdx - 1 + acCurrentMatches.length) % acCurrentMatches.length;
+      } else if (ev.key === 'Enter' && acActiveIdx >= 0) {
+        ev.preventDefault();
+        selectAutocompleteMember(acCurrentMatches[acActiveIdx]);
+        return;
+      } else if (ev.key === 'Escape') {
+        closeAutocompleteMenu();
+        return;
+      } else {
+        return;
+      }
+      items.forEach((el, i) => {
+        el.classList.toggle('active', i === acActiveIdx);
+        if (i === acActiveIdx) el.scrollIntoView({ block: 'nearest' });
+      });
+    }
+
+    function onMemberSearchInput() {
+      const box = document.getElementById('memberSearchBox');
+      if (!box) return;
+      const role = document.getElementById('jenis_anggota').value || 'mahasiswa';
+      renderAutocompleteMenu(box.value);
+      populateMemberDirectoryByRole(role, true);
+    }
+
+    function onNameFieldInput() {
+      const nameVal = (document.getElementById('nama_anggota').value || '').trim();
+      if (nameVal.length < 3) return;
+      const exact = getAllDirectoryMembers().find(m => m.nama_anggota.toLowerCase() === nameVal.toLowerCase());
+      if (exact) {
+        document.getElementById('id_anggota').value = exact.id_anggota_kode;
+        document.getElementById('id_anggota').classList.remove('input-error');
+        applyMemberProfile(exact);
+        checkIdStatusHint(false);
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const acWrap = document.getElementById('searchAutocompleteWrap');
+      if (acWrap && !acWrap.contains(e.target)) {
+        closeAutocompleteMenu();
+      }
+    });
 
     function populateMemberDirectoryByRole(role, preserveCurrentId = true) {
       const selectEl = document.getElementById('memberQuickSelect');
@@ -725,6 +960,7 @@
       const roleLabel = document.getElementById('memberQuickLabel');
       const smtFilterWrap = document.getElementById('semesterFilterWrap');
       const smtFilterEl = document.getElementById('semesterFilterQuick');
+      const searchBoxEl = document.getElementById('memberSearchBox');
       if (!selectEl) return;
 
       const fullList = MEMBER_DIRECTORY[role] || [];
@@ -735,7 +971,7 @@
           smtFilterWrap.classList.remove('hidden-field');
           const smtVal = smtFilterEl.value || 'all';
           if (smtVal !== 'all') {
-            filteredList = fullList.filter(m => String(m.semester || '') === smtVal);
+            filteredList = filteredList.filter(m => String(m.semester || '') === smtVal);
           }
         } else {
           smtFilterWrap.classList.add('hidden-field');
@@ -743,18 +979,28 @@
         }
       }
 
+      const rawSearch = (searchBoxEl ? searchBoxEl.value : '').trim().toLowerCase().replace(/\([a-z]\d+\)$/i, '').trim();
+      if (rawSearch) {
+        filteredList = filteredList.filter(m =>
+          m.nama_anggota.toLowerCase().includes(rawSearch) ||
+          m.id_anggota_kode.toLowerCase().includes(rawSearch)
+        );
+      }
+
       if (roleLabel && roleLabel.firstChild) {
         roleLabel.firstChild.textContent = 'Daftar ' + getRoleDisplayName(role) + ' ';
       }
       if (countHint) {
-        countHint.textContent = filteredList.length + ' data ' + getRoleDisplayName(role);
+        countHint.textContent = filteredList.length + ' ' + getRoleDisplayName(role);
       }
 
       const currentId = (document.getElementById('id_anggota').value || '').trim().toUpperCase();
       selectEl.innerHTML = '';
       const placeholderOpt = document.createElement('option');
       placeholderOpt.value = '';
-      placeholderOpt.textContent = '-- Pilih dari ' + filteredList.length + ' ' + getRoleDisplayName(role) + ' --';
+      placeholderOpt.textContent = filteredList.length
+        ? ('-- Pilih (' + filteredList.length + ' ' + getRoleDisplayName(role) + ') --')
+        : ('-- Tidak ada kecocokan di ' + getRoleDisplayName(role) + ' --');
       selectEl.appendChild(placeholderOpt);
 
       if (datalistEl) datalistEl.innerHTML = '';
@@ -763,7 +1009,7 @@
         const opt = document.createElement('option');
         opt.value = m.id_anggota_kode;
         const smtTxt = (role === 'mahasiswa' && m.semester) ? ('Smt ' + m.semester + ', ') : '';
-        opt.textContent = m.id_anggota_kode + ' — ' + m.nama_anggota + ' (' + smtTxt + m.jarak_km + ' km · telat ' + m.riwayat_telat + '/' + m.riwayat_pinjam + ')';
+        opt.textContent = m.id_anggota_kode + ' — ' + m.nama_anggota + ' (' + smtTxt + m.riwayat_telat + '/' + m.riwayat_pinjam + ')';
         selectEl.appendChild(opt);
 
         if (datalistEl) {
@@ -778,7 +1024,6 @@
       if (foundInFiltered) {
         selectEl.value = foundInFiltered.id_anggota_kode;
       } else if (!preserveCurrentId && filteredList.length > 0) {
-        // Saat petugas pindah tab kelompok (misal klik Dosen), langsung isi anggota pertama kelompok tersebut
         const firstMember = filteredList[0];
         selectEl.value = firstMember.id_anggota_kode;
         document.getElementById('id_anggota').value = firstMember.id_anggota_kode;
@@ -857,10 +1102,14 @@
     function toggleSemesterField(jenis) {
       const wrap = document.getElementById('semesterWrap');
       const sel = document.getElementById('semester');
+      const pickerRow = document.getElementById('pickerRow');
+      const manualGrid = document.getElementById('manualIdentityGrid');
       if (!wrap || !sel) return;
       const isMhs = (jenis === 'mahasiswa');
       sel.disabled = !isMhs;
       wrap.classList.toggle('hidden-field', !isMhs);
+      if (pickerRow) pickerRow.classList.toggle('no-smt', !isMhs);
+      if (manualGrid) manualGrid.classList.toggle('no-smt', !isMhs);
     }
 
     function setRoleTabActive(val, btn) {
@@ -874,9 +1123,13 @@
       }
       document.getElementById('batas_hari').value = (val === 'mahasiswa') ? 7 : 14;
       toggleSemesterField(val);
+      updateMemberSummaryUI();
     }
 
     function selectJenis(val, btn) {
+      const box = document.getElementById('memberSearchBox');
+      if (box) box.value = '';
+      closeAutocompleteMenu();
       setRoleTabActive(val, btn);
       populateMemberDirectoryByRole(val, false);
     }
@@ -897,6 +1150,7 @@
         document.getElementById('riwayat_telat').value = member.riwayat_telat;
       }
       updateLiveRatio();
+      updateMemberSummaryUI();
     }
 
     function applyMemberProfile(member) {
@@ -927,14 +1181,26 @@
     async function syncAcademicCalendar() {
       const tglEl = document.getElementById('tanggal_transaksi');
       const hintBox = document.getElementById('calendarPhaseHint');
+      const activityEl = document.getElementById('calendarPhaseActivity');
+      const badgeEl = document.getElementById('periodStatusBadge');
       const akhirEl = document.getElementById('akhir_semester');
       if (!tglEl || !tglEl.value) return;
       try {
         const res = await fetch('/api/kalender-akademik?tanggal=' + encodeURIComponent(tglEl.value));
         const cal = await res.json();
+        const isUas = Number(cal.akhir_semester) === 1;
         if (akhirEl) akhirEl.value = String(cal.akhir_semester);
         if (hintBox) {
-          hintBox.innerHTML = '📅 <strong>' + cal.semester_akademik + '</strong> · ' + cal.kegiatan + ' (' + cal.rentang + ') — <em>' + cal.sk_rektor + '</em>';
+          hintBox.classList.toggle('is-uas', isUas);
+          const strongEl = hintBox.querySelector('strong');
+          if (strongEl) strongEl.textContent = cal.semester_akademik;
+        }
+        if (activityEl) {
+          activityEl.textContent = cal.kegiatan;
+        }
+        if (badgeEl) {
+          badgeEl.className = 'status-pill ' + (isUas ? 'pill-late' : 'pill-safe');
+          badgeEl.textContent = isUas ? '⚠️ UAS / Minggu Tenang (1)' : '✅ Kuliah Normal (0)';
         }
       } catch (_e) {}
     }
@@ -943,6 +1209,7 @@
       document.getElementById('kategori_buku').value = val;
       document.querySelectorAll('#segKat .seg-btn').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
+      toggleCustomKat(false);
     }
 
     function syncKategoriPills() {
@@ -962,12 +1229,16 @@
     function assignFreshId() {
       const nextId = document.body.dataset.nextId || 'A10601';
       document.getElementById('memberQuickSelect').value = '';
+      const box = document.getElementById('memberSearchBox');
+      if (box) box.value = '';
       document.getElementById('id_anggota').value = nextId;
       document.getElementById('id_anggota').classList.remove('input-error');
       document.getElementById('nama_anggota').value = '';
       document.getElementById('riwayat_pinjam').value = 0;
       document.getElementById('riwayat_telat').value = 0;
       updateLiveRatio();
+      updateMemberSummaryUI();
+      toggleManualEditDrawer(true);
       checkIdStatusHint(false);
       document.getElementById('nama_anggota').focus();
       showToast('🆕 Mode Anggota Baru (' + nextId + '). Ketik Nama Anggota lalu klik Cek Risiko.');
@@ -996,6 +1267,11 @@
     }
 
     function fillPreset(mode) {
+      const todayStr = document.body.dataset.today || '2026-12-14';
+      const box = document.getElementById('memberSearchBox');
+      if (box) box.value = '';
+      closeAutocompleteMenu();
+      toggleManualEditDrawer(false);
       if (mode === 'risk') {
         document.getElementById('id_anggota').value = 'A10501';
         setRoleTabActive('mahasiswa', null);
@@ -1006,11 +1282,12 @@
         selectKategori('teks', document.querySelectorAll('#segKat .seg-btn')[0]);
         document.getElementById('jumlah_buku').value = 5;
         document.getElementById('batas_hari').value = 7;
-        document.getElementById('akhir_semester').value = '1';
+        document.getElementById('tanggal_transaksi').value = '2026-12-16';
+        syncAcademicCalendar();
         document.getElementById('riwayat_pinjam').value = 10;
         document.getElementById('riwayat_telat').value = 8;
         document.getElementById('jarak_km').value = 12.0;
-        showToast('Contoh Berisiko (A10501 — Mahasiswa) dimuat.');
+        showToast('Contoh Berisiko (A10501 — Minggu Tenang UAS) dimuat.');
       } else if (mode === 'ontime') {
         document.getElementById('id_anggota').value = 'A10101';
         setRoleTabActive('dosen', null);
@@ -1020,7 +1297,8 @@
         selectKategori('referensi', document.querySelectorAll('#segKat .seg-btn')[1]);
         document.getElementById('jumlah_buku').value = 1;
         document.getElementById('batas_hari').value = 14;
-        document.getElementById('akhir_semester').value = '0';
+        document.getElementById('tanggal_transaksi').value = todayStr;
+        syncAcademicCalendar();
         document.getElementById('riwayat_pinjam').value = 20;
         document.getElementById('riwayat_telat').value = 0;
         document.getElementById('jarak_km').value = 3.0;
@@ -1035,13 +1313,15 @@
         selectKategori('fiksi', document.querySelectorAll('#segKat .seg-btn')[2]);
         document.getElementById('jumlah_buku').value = 2;
         document.getElementById('batas_hari').value = 7;
-        document.getElementById('akhir_semester').value = '0';
+        document.getElementById('tanggal_transaksi').value = todayStr;
+        syncAcademicCalendar();
         document.getElementById('riwayat_pinjam').value = 0;
         document.getElementById('riwayat_telat').value = 0;
         document.getElementById('jarak_km').value = 5.0;
         showToast('Contoh Anggota Baru (A10503 — riwayat=0) dimuat.');
       }
       updateLiveRatio();
+      updateMemberSummaryUI();
       checkIdStatusHint(false);
     }
 

@@ -433,7 +433,11 @@ def build():
     add_para(
         doc,
         "Model terbaik beserta seluruh Pipeline dan threshold 0,44 disimpan menggunakan joblib ke dalam berkas models/model_terlambat.joblib. "
-        "Aplikasi web Flask (app/app.py) menyediakan halaman antarmuka petugas sirkulasi, endpoint POST /predict untuk prediksi satu transaksi (JSON maupun form HTML), endpoint GET /riwayat untuk menampilkan 20 prediksi terakhir dari log SQLite (app/prediksi_log.db), tombol aksi kirim pengingat lebih awal untuk transaksi berisiko, serta tampilan responsif di layar desktop, tablet, dan ponsel.",
+        "Aplikasi web Flask (app/app.py) dikembangkan dengan antarmuka bergaya AdminKit yang modern dan responsif (sidebar navigasi #222e3c, "
+        "grid KPI 2x2 sejajar kartu ringkasan, mode terang/gelap, ikon notifikasi mengambang Prinsip Etika & Privasi, serta logo maskot perpustakaan). "
+        "Sistem menyediakan endpoint POST /predict dengan aturan konsistensi 1 ID Anggota = 1 Nama awal, pengisian otomatis ID terdaftar, "
+        "pencarian ID/pseudonim/nama (/api/anggota), tombol kirim pengingat lebih awal, hapus log beserta reset urutan ID (/hapus-log), "
+        "daftar 20 prediksi terakhir di halaman utama (/), serta halaman /riwayat yang menampilkan seluruh data log SQLite dengan paginasi per 20 baris per halaman.",
     )
     add_figure(
         doc,
@@ -452,7 +456,7 @@ def build():
     add_figure(
         doc,
         "ss_app_riwayat.png",
-        "Gambar 4.4 Tampilan asli halaman /riwayat yang menampilkan log prediksi tersimpan di SQLite.\n"
+        "Gambar 4.4 Tampilan asli halaman /riwayat yang menampilkan seluruh log prediksi di SQLite dengan paginasi per 20 baris per halaman.\n"
         "Sumber: Tangkapan layar langsung halaman GET /riwayat (app/templates/riwayat.html) yang membaca basis data SQLite app/prediksi_log.db.",
         width_in=5.2,
     )
@@ -527,12 +531,12 @@ def build():
         ("7", "Min,\n6 Des 2026", "Model Engineer", "Membuat tabel 5-fold CV empat model dengan ColumnTransformer dan confusion matrix OOF model awal terbaik (unggah L4 Progres 1).", "plot_cv_4model.png", "Sumber: Grafik 5-fold CV via src/train_and_evaluate.py & reports/generate_figures.py."),
         ("8", "Sen,\n7 Des 2026", "Model Engineer", "CP2 presentasi progres 5 menit tatap muka; memulai rekayasa fitur rasio_telat pada src/features.py dan penyetelan GridSearchCV.", "ss_code_features.png", "Sumber: Tangkapan layar kode sumber src/features.py (LibraryFeatureEngineer)."),
         ("9", "Sel,\n8 Des 2026", "Model Engineer", "Penyesuaian class_weight, optimasi threshold t*=0,44 via cross_val_predict, tabel sebelum–sesudah, evaluasi data uji, dan analisis FN/FP.", "plot_threshold_cm.png", "Sumber: Grafik threshold & confusion matrix via src/train_and_evaluate.py."),
-        ("10", "Rab,\n9 Des 2026", "App Engineer", "Menyimpan model joblib, membangun Flask POST /predict & GET /riwayat, form petugas, tombol kirim pengingat, dan log SQLite.", "ss_app_predict_risk.png", "Sumber: Tangkapan layar web Flask POST /predict (http://127.0.0.1:5000/)."),
+        ("10", "Rab,\n9 Des 2026", "App Engineer", "Menyimpan model joblib, membangun antarmuka web Flask bergaya AdminKit, logo maskot perpustakaan, POST /predict (1 ID = 1 Nama), GET /riwayat paginasi per 20 baris, tombol pengingat, & hapus log SQLite.", "ss_app_predict_risk.png", "Sumber: Tangkapan layar web Flask POST /predict (http://127.0.0.1:5000/)."),
         ("11", "Kam,\n10 Des 2026", "QA & Ethics Officer", "CP3 demo internal; audit recall/FPR per jenis anggota, uji ablasi jarak_km, penyusunan Model Card, dan unggah L5 Progres 2.", "plot_fairness_ablasi.png", "Sumber: Grafik audit fairness & ablasi jarak_km via src/train_and_evaluate.py."),
         ("12", "Jum,\n11 Des 2026", "QA & Ethics Officer", "Menjalankan pengujian 6 skenario aplikasi Flask (6/6 lulus) dan menulis Bab 3 sampai Bab 5 laporan.", "ss_term_tests.png", "Sumber: Tangkapan layar terminal uji otomatis tests/test_app_scenarios.py (6/6 lulus)."),
-        ("13", "Sab,\n12 Des 2026", "Semua Anggota", "Menyelesaikan laporan teknis, slide presentasi, naskah video demo, penjelasan.md, merapikan README, serta rilis git tag v1.0 (L6).", "ss_term_git.png", "Sumber: Tangkapan layar terminal log Git & rilis v1.0 (github.com/Farel250607)."),
-        ("14", "Min,\n13 Des 2026", "Semua Anggota", "Kerja mandiri akhir pekan: gladi bersih presentasi dengan stopwatch (10+5 menit) dan menyiapkan jawaban berbasis data 5 pertanyaan checkpoint.", "ss_app_riwayat.png", "Sumber: Tangkapan layar halaman Flask GET /riwayat & basis data app/prediksi_log.db."),
-        ("15", "Sen,\n14 Des 2026", "Semua Anggota", "Presentasi akhir tatap muka (10 menit paparan + demo + 5 menit tanya jawab) serta pengisian refleksi individu dan peer assessment (L7).", "ss_app_home.png", "Sumber: Tangkapan layar halaman utama Flask http://127.0.0.1:5000/ (app/app.py)."),
+        ("13", "Sab,\n12 Des 2026", "Semua Anggota", "Menyelesaikan laporan teknis, slide presentasi (.pdf, .pptx, & Felo Slides), naskah video demo L6, integrasi papan Kanban Trello <-> GitHub, serta rilis git tag v1.0.", "ss_term_git.png", "Sumber: Tangkapan layar terminal log Git & rilis v1.0 (github.com/Farel250607)."),
+        ("14", "Min,\n13 Des 2026", "Semua Anggota", "Kerja mandiri akhir pekan: gladi bersih presentasi dengan stopwatch (10+5 menit), penyusunan NASKAH_VIDEO_PM.txt, serta penyiapan jawaban berbasis data 5 pertanyaan checkpoint.", "ss_app_riwayat.png", "Sumber: Tangkapan layar halaman Flask GET /riwayat & basis data app/prediksi_log.db."),
+        ("15", "Sen,\n14 Des 2026", "Semua Anggota", "Finalisasi laporan + logbook lengkap dengan sumber gambar valid, pembaruan repo GitHub, presentasi akhir tatap muka (10+5 menit), serta refleksi & peer assessment (L7).", "ss_app_home.png", "Sumber: Tangkapan layar halaman utama Flask http://127.0.0.1:5000/ (app/app.py)."),
     ]
 
     # Lebar total = 0.32 + 0.85 + 0.85 + 1.80 + 1.70 = 5.52 in (pas di kertas Portrait A4)

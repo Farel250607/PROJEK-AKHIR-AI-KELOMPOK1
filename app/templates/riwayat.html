@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Semua Riwayat Log SQLite — LibraryAI Command Center</title>
-  <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo_library.png') }}?v=mascot3" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}?v=mascot3" />
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo_library.png') }}?v=unp2026_v2" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}?v=unp2026_v2" />
   <style>
     #historyTable th, #historyTable td { padding: 8px 8px; font-size: 0.78rem; }
   </style>
@@ -17,7 +17,7 @@
     <div>
       <div class="brand-lockup">
         <div class="brand-badge">
-          <img src="{{ url_for('static', filename='logo_library.png') }}?v=mascot3" alt="Logo LibraryAI" width="42" height="42" style="width:42px;height:42px;object-fit:contain;border-radius:8px;display:block;" />
+          <img src="{{ url_for('static', filename='logo_library.png') }}?v=unp2026_v2" alt="Logo LibraryAI" width="42" height="42" style="width:42px;height:42px;object-fit:contain;border-radius:8px;display:block;" />
         </div>
         <div class="brand-text">
           <h2>LibraryAI</h2>
@@ -67,15 +67,22 @@
               Menampilkan seluruh log tersimpan (20 per halaman). Cari nama, ID Anggota (mis. A10501), atau ID Pseudonim (USR-...)
             </span>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%; max-width:440px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%; max-width:580px;">
             <label for="logSearch" class="sr-only">Cari ID anggota, pseudonim, atau nama</label>
-            <input class="well-input" type="text" id="logSearch" value="{{ q }}" placeholder="Cari ID (A10501), pseudonim (USR-...), atau nama..."
+            <input class="well-input" type="text" id="logSearch" value="{{ q }}" placeholder="Cari ID (A10501 / A10101), nama..."
                    style="padding:7px 12px; font-size:0.82rem; flex:1 1 180px;" oninput="filterHistory()" />
+            <label for="logJenisFilter" class="sr-only">Kelompok anggota</label>
+            <select class="well-input" id="logJenisFilter" style="padding:7px 10px; font-size:0.82rem; flex:0 1 150px;" onchange="filterHistory()">
+              <option value="all" {{ 'selected' if jenis_filter == 'all' else '' }}>Semua Kelompok</option>
+              <option value="mahasiswa" {{ 'selected' if jenis_filter == 'mahasiswa' else '' }}>Mahasiswa</option>
+              <option value="dosen" {{ 'selected' if jenis_filter == 'dosen' else '' }}>Dosen</option>
+              <option value="staf" {{ 'selected' if jenis_filter == 'staf' else '' }}>Staf</option>
+            </select>
             <label for="logFilter" class="sr-only">Filter status keterlambatan</label>
-            <select class="well-input" id="logFilter" style="padding:7px 10px; font-size:0.82rem; flex:0 1 160px;" onchange="filterHistory()">
+            <select class="well-input" id="logFilter" style="padding:7px 10px; font-size:0.82rem; flex:0 1 150px;" onchange="filterHistory()">
               <option value="all" {{ 'selected' if status_filter == 'all' else '' }}>Semua Status</option>
               <option value="terlambat" {{ 'selected' if status_filter == 'terlambat' else '' }}>Hanya Terlambat</option>
-              <option value="tidak terlambat" {{ 'selected' if status_filter == 'tidak terlambat' else '' }}>Hanya Tepat Waktu</option>
+              <option value="tidak terlambat" {{ 'selected' if status_filter == 'tidak terlambat' else '' }}>Tepat Waktu</option>
             </select>
           </div>
         </div>
@@ -99,7 +106,7 @@
                     <div class="name-bold">{{ row.nama_anggota }}</div>
                     <code class="sub-id">{{ row.id_anggota_pseudonim }}</code>
                   </td>
-                  <td class="cap">{{ row.jenis_anggota }}</td>
+                  <td class="cap">{{ row.jenis_anggota }}{% if row.semester %} <span class="sub-id">(Smt {{ row.semester }})</span>{% endif %}</td>
                   <td>{{ row.kategori_buku }}</td>
                   <td>{{ row.jumlah_buku }}</td>
                   <td>{{ row.batas_hari }}h</td>
@@ -138,7 +145,7 @@
             </div>
             <nav class="pagination-controls" aria-label="Navigasi Halaman Riwayat">
               {% if pagination.page > 1 %}
-                <a class="page-btn" href="/riwayat?page={{ pagination.page - 1 }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if status_filter != 'all' %}&status={{ status_filter|urlencode }}{% endif %}" aria-label="Halaman Sebelumnya">←</a>
+                <a class="page-btn" href="/riwayat?page={{ pagination.page - 1 }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if status_filter != 'all' %}&status={{ status_filter|urlencode }}{% endif %}{% if jenis_filter != 'all' %}&jenis={{ jenis_filter|urlencode }}{% endif %}" aria-label="Halaman Sebelumnya">←</a>
               {% else %}
                 <span class="page-btn disabled" aria-disabled="true">←</span>
               {% endif %}
@@ -149,12 +156,12 @@
                 {% elif item == pagination.page %}
                   <span class="page-btn active" aria-current="page">{{ item }}</span>
                 {% else %}
-                  <a class="page-btn" href="/riwayat?page={{ item }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if status_filter != 'all' %}&status={{ status_filter|urlencode }}{% endif %}">{{ item }}</a>
+                  <a class="page-btn" href="/riwayat?page={{ item }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if status_filter != 'all' %}&status={{ status_filter|urlencode }}{% endif %}{% if jenis_filter != 'all' %}&jenis={{ jenis_filter|urlencode }}{% endif %}">{{ item }}</a>
                 {% endif %}
               {% endfor %}
 
               {% if pagination.page < pagination.total_pages %}
-                <a class="page-btn" href="/riwayat?page={{ pagination.page + 1 }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if status_filter != 'all' %}&status={{ status_filter|urlencode }}{% endif %}" aria-label="Halaman Berikutnya">→</a>
+                <a class="page-btn" href="/riwayat?page={{ pagination.page + 1 }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if status_filter != 'all' %}&status={{ status_filter|urlencode }}{% endif %}{% if jenis_filter != 'all' %}&jenis={{ jenis_filter|urlencode }}{% endif %}" aria-label="Halaman Berikutnya">→</a>
               {% else %}
                 <span class="page-btn disabled" aria-disabled="true">→</span>
               {% endif %}
@@ -217,10 +224,12 @@
     async function loadRiwayatPage(page = 1, updateUrl = true) {
       const q = (document.getElementById('logSearch').value || '').trim();
       const status = document.getElementById('logFilter').value || 'all';
+      const jenis = (document.getElementById('logJenisFilter') ? document.getElementById('logJenisFilter').value : 'all') || 'all';
       const params = new URLSearchParams();
       params.set('page', String(page));
       if (q) params.set('q', q);
       if (status !== 'all') params.set('status', status);
+      if (jenis !== 'all') params.set('jenis', jenis);
 
       const url = '/riwayat?' + params.toString();
       try {

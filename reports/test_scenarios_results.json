@@ -53,18 +53,28 @@
           "kategori_buku": "teks",
           "rasio_telat_efektif": 0.8,
           "riwayat_pinjam": 10,
-          "riwayat_telat": 8
+          "riwayat_telat": 8,
+          "semester": 1
         },
         "label": "terlambat",
         "log_id": 1,
         "model_version": "v1.0",
         "nama_anggota": "Anggota Perpustakaan",
+        "periode_label": "Semester Ganjil 2026/2027 · Jelang Minggu Tenang UAS & Upacara Wisuda Periode 145/147",
         "prediksi": 1,
         "probabilitas": 0.947,
         "rekomendasi_petugas": "Berisiko terlambat: aktifkan pengingat lebih awal (H-2/H-1) kepada anggota.",
+        "semester": 1,
         "threshold": 0.44,
         "tombol_pengingat_aktif": true,
-        "waktu": "2026-12-14 12:57:00"
+        "updated_member": {
+          "id_anggota": "A10001",
+          "jarak_km": 10.0,
+          "riwayat_pinjam": 11,
+          "riwayat_telat": 9,
+          "semester": 1
+        },
+        "waktu": "2026-12-14 18:14:52"
       }
     },
     {
@@ -118,18 +128,28 @@
           "kategori_buku": "referensi",
           "rasio_telat_efektif": 0.0,
           "riwayat_pinjam": 20,
-          "riwayat_telat": 0
+          "riwayat_telat": 0,
+          "semester": null
         },
         "label": "tidak terlambat",
         "log_id": 2,
         "model_version": "v1.0",
         "nama_anggota": "Anggota Perpustakaan",
+        "periode_label": "Semester Ganjil 2026/2027 · Jelang Minggu Tenang UAS & Upacara Wisuda Periode 145/147",
         "prediksi": 0,
         "probabilitas": 0.1213,
         "rekomendasi_petugas": "Risiko rendah (tepat waktu): tidak perlu pengingat awal.",
+        "semester": null,
         "threshold": 0.44,
         "tombol_pengingat_aktif": false,
-        "waktu": "2026-12-14 12:57:00"
+        "updated_member": {
+          "id_anggota": "A10002",
+          "jarak_km": 2.0,
+          "riwayat_pinjam": 21,
+          "riwayat_telat": 0,
+          "semester": null
+        },
+        "waktu": "2026-12-14 18:14:52"
       }
     },
     {
@@ -183,18 +203,28 @@
           "kategori_buku": "fiksi",
           "rasio_telat_efektif": 0.2,
           "riwayat_pinjam": 0,
-          "riwayat_telat": 0
+          "riwayat_telat": 0,
+          "semester": 1
         },
         "label": "tidak terlambat",
         "log_id": 3,
         "model_version": "v1.0",
         "nama_anggota": "Anggota Perpustakaan",
+        "periode_label": "Semester Ganjil 2026/2027 · Jelang Minggu Tenang UAS & Upacara Wisuda Periode 145/147",
         "prediksi": 0,
         "probabilitas": 0.2314,
         "rekomendasi_petugas": "Risiko rendah (tepat waktu): tidak perlu pengingat awal.",
+        "semester": 1,
         "threshold": 0.44,
         "tombol_pengingat_aktif": false,
-        "waktu": "2026-12-14 12:57:00"
+        "updated_member": {
+          "id_anggota": "A10003",
+          "jarak_km": 4.0,
+          "riwayat_pinjam": 1,
+          "riwayat_telat": 0,
+          "semester": 1
+        },
+        "waktu": "2026-12-14 18:14:52"
       }
     },
     {
@@ -269,18 +299,28 @@
           "kategori_buku": "majalah",
           "rasio_telat_efektif": 0.25,
           "riwayat_pinjam": 4,
-          "riwayat_telat": 1
+          "riwayat_telat": 1,
+          "semester": null
         },
         "label": "tidak terlambat",
         "log_id": 4,
         "model_version": "v1.0",
         "nama_anggota": "Anggota Perpustakaan",
+        "periode_label": "Semester Ganjil 2026/2027 · Jelang Minggu Tenang UAS & Upacara Wisuda Periode 145/147",
         "prediksi": 0,
         "probabilitas": 0.3539,
         "rekomendasi_petugas": "Risiko rendah (tepat waktu): tidak perlu pengingat awal.",
+        "semester": null,
         "threshold": 0.44,
         "tombol_pengingat_aktif": false,
-        "waktu": "2026-12-14 12:57:00"
+        "updated_member": {
+          "id_anggota": "A10005",
+          "jarak_km": 5.0,
+          "riwayat_pinjam": 5,
+          "riwayat_telat": 1,
+          "semester": null
+        },
+        "waktu": "2026-12-14 18:14:52"
       }
     },
     {

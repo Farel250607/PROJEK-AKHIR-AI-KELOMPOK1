@@ -4,38 +4,35 @@
   <meta charset="UTF-8" />
   <!-- Viewport responsif agar tampilan rapi di HP, Tablet, Laptop, dan Desktop -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LibraryAI Command Center — Prediksi Keterlambatan Buku UNP</title>
+  <title>LibraryAI — Dasbor Petugas Perpustakaan UNP</title>
   <!-- Favicon logo maskot perpustakaan modern -->
-  <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo_library.png') }}?v=mascot3" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}?v=mascot3" />
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo_library.png') }}?v=unp2026_v2" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}?v=unp2026_v2" />
 </head>
 <body data-has-result="{{ '1' if result else '0' }}" data-has-error="{{ '1' if errors else '0' }}" data-error-msg="{{ errors[0] if errors else '' }}" data-next-id="{{ next_id }}">
   <!-- Backdrop gelap untuk menutup laci sidebar di HP & Tablet -->
   <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
 
-  <!-- SIDEBAR NAVIGASI KIRI (Persistent di Desktop, Slide-Out Drawer di HP/Tab) -->
+  <!-- SIDEBAR NAVIGASI KIRI -->
   <aside class="sidebar" id="appSidebar">
     <div>
       <div class="brand-lockup">
         <div class="brand-badge">
-          <img src="{{ url_for('static', filename='logo_library.png') }}?v=mascot3" alt="Logo LibraryAI" width="42" height="42" style="width:42px;height:42px;object-fit:contain;border-radius:8px;display:block;" />
+          <img src="{{ url_for('static', filename='logo_library.png') }}?v=unp2026_v2" alt="Logo LibraryAI" width="42" height="42" style="width:42px;height:42px;object-fit:contain;border-radius:8px;display:block;" />
         </div>
         <div class="brand-text">
           <h2>LibraryAI</h2>
-          <span>KELOMPOK 1 · {{ model_info.version }}</span>
+          <span>DESK PETUGAS · UNP</span>
         </div>
         <button type="button" class="sidebar-close-btn" onclick="closeSidebar()" aria-label="Tutup Menu">✕</button>
       </div>
 
-      <div class="nav-section-label">Workspace</div>
+      <div class="nav-section-label">Menu Petugas</div>
       <a class="nav-item active" data-nav="command-center" href="/#command-center" onclick="setActiveNav(this)">
-        <span>⚡</span> Command Center
+        <span>🏠</span> Beranda Ringkas
       </a>
       <a class="nav-item" data-nav="prediksi-engine" href="/#prediksi-engine" onclick="setActiveNav(this)">
-        <span>🎯</span> Prediksi Risiko
-      </a>
-      <a class="nav-item" data-nav="analitik-fairness" href="/#analitik-fairness" onclick="setActiveNav(this)">
-        <span>📊</span> Analitik &amp; Fairness
+        <span>📝</span> Catat Peminjaman
       </a>
       <a class="nav-item" data-nav="riwayat-log" href="/#riwayat-log" onclick="setActiveNav(this)">
         <span>🧾</span> Log Terbaru ({{ history|length }})
@@ -44,25 +41,28 @@
         <span>🗄️</span> Semua Riwayat ({{ db_stats.total }})
       </a>
 
-      <div class="nav-section-label">Tata Kelola AI</div>
+      <div class="nav-section-label">Evaluasi &amp; Etika</div>
+      <a class="nav-item" data-nav="analitik-fairness" href="/#analitik-fairness" onclick="setActiveNav(this)">
+        <span>📊</span> Statistik Model AI
+      </a>
       <button type="button" class="nav-item" onclick="openModal(); closeSidebar();">
-        <span>🛡️</span> Model Card &amp; Etika
+        <span>🛡️</span> Panduan Etika
       </button>
       <a class="nav-item" href="/riwayat?format=json" target="_blank">
-        <span>🔗</span> JSON API Endpoint
+        <span>🔗</span> Data JSON
       </a>
     </div>
 
     <div class="sidebar-model-box">
       <div class="led-row">
         <span class="led-dot"></span>
-        <span>PIPELINE AKTIF</span>
+        <span>SISTEM SIAP</span>
       </div>
-      <div class="mini-kv"><span>Model</span><strong>{{ model_info.name }}</strong></div>
-      <div class="mini-kv"><span>Threshold</span><strong>{{ model_info.threshold }}</strong></div>
+      <div class="mini-kv"><span>Model AI</span><strong>{{ model_info.name }}</strong></div>
+      <div class="mini-kv"><span>Batas Risiko</span><strong>{{ model_info.threshold }}</strong></div>
       <div class="mini-kv"><span>Recall Uji</span><strong>{{ "%.1f"|format((model_info.test_metrics.get('recall', 0.76)) * 100) }}%</strong></div>
       <div class="mini-kv"><span>F1 Uji</span><strong>{{ model_info.test_metrics.get('f1', 0.5534) }}</strong></div>
-      <div class="mini-kv"><span>Privasi</span><strong>HMAC-SHA256</strong></div>
+      <div class="mini-kv"><span>Privasi ID</span><strong>HMAC-SHA256</strong></div>
     </div>
   </aside>
 
@@ -75,20 +75,20 @@
         </button>
         <div class="status-chip">
           <span class="led-dot"></span>
-          <span>ML Online <span class="status-detail">· ColumnTransformer Anti-Leakage</span></span>
+          <span>Sistem Aktif <span class="status-detail">· Deteksi Dini Sirkulasi</span></span>
+        </div>
+        <div class="clock-chip" id="liveClockChip" title="{{ calendar_info.sk_rektor }}">
+          <span>📅 <span id="liveDateText">{{ calendar_info.tanggal_id }}</span> · <span id="liveClockText">{{ calendar_info.waktu }}</span> WIB</span>
         </div>
       </div>
       <div class="topbar-actions">
-        <button type="button" class="btn-chip" onclick="fillPreset('risk')">🔥 Berisiko</button>
-        <button type="button" class="btn-chip" onclick="fillPreset('ontime')">✅ Tepat Waktu</button>
-        <button type="button" class="btn-chip" onclick="fillPreset('new')">🆕 Baru (0)</button>
         <button type="button" class="btn-chip" id="themeToggle" onclick="toggleTheme()">🌙 Gelap</button>
-        <a href="/riwayat" class="btn-chip">📜 /riwayat</a>
+        <a href="/riwayat" class="btn-chip">📜 Semua Riwayat</a>
       </div>
     </header>
 
     <main class="container">
-      <!-- 1 & 2. BARIS ATAS ADMINKIT: KARTU KPI 2x2 (KIRI) + HERO EKSEKUTIF RINGKAS (KANAN) -->
+      <!-- 1. BARIS RINGKASAN: KPI 2x2 + RINGKASAN DESK -->
       <section class="top-dashboard-row" id="command-center">
         <div class="kpi-grid">
           <div class="kpi-card">
@@ -99,7 +99,7 @@
             <div class="kpi-value">{{ "%.1f"|format((model_info.test_metrics.get('recall', 0.76)) * 100) }}%</div>
             <div class="kpi-sub">
               <span class="kpi-delta delta-green">Sangat Baik ≥ 75%</span>
-              <span>57/75 telat tertangkap (t*={{ model_info.threshold }})</span>
+              <span>57/75 telat tertangkap</span>
             </div>
           </div>
 
@@ -111,7 +111,7 @@
             <div class="kpi-value">{{ "%.4f"|format(model_info.test_metrics.get('f1', 0.5534)) }}</div>
             <div class="kpi-sub">
               <span class="kpi-delta delta-cyan">Baik ≥ 0.55</span>
-              <span>Naik dari 0.521 (awal) &amp; 0.000</span>
+              <span>Threshold t*={{ model_info.threshold }}</span>
             </div>
           </div>
 
@@ -123,7 +123,7 @@
             <div class="kpi-value">{{ "%.4f"|format(model_info.test_metrics.get('roc_auc', 0.7274)) }}</div>
             <div class="kpi-sub">
               <span class="kpi-delta delta-indigo">Prec {{ "%.3f"|format(model_info.test_metrics.get('precision', 0.4351)) }}</span>
-              <span>Evaluasi 1x (240 data uji)</span>
+              <span>240 data uji</span>
             </div>
           </div>
 
@@ -135,28 +135,27 @@
             <div class="kpi-value">6 / 6</div>
             <div class="kpi-sub">
               <span class="kpi-delta delta-green">100% Lulus</span>
-              <span>HTTP 400, kategori baru &amp; SQLite</span>
+              <span>150 Anggota Tersinkron</span>
             </div>
           </div>
         </div>
 
         <div class="hero-banner">
           <div>
-            <div class="hero-kicker">UNP S1 Informatika · Artificial Intelligence PjBL</div>
-            <h1>Sistem Prediksi Dini Keterlambatan Buku Perpustakaan</h1>
+            <div class="hero-kicker">Perpustakaan UNP · {{ calendar_info.semester_akademik }}</div>
+            <h1>Catat Peminjaman &amp; Deteksi Risiko Terlambat</h1>
             <p class="hero-sub">
-              Dasbor cerdas petugas sirkulasi untuk mendeteksi transaksi berisiko sejak peminjaman dicatat,
-              mengaktifkan pengingat lebih awal secara adil, dan menjaga ketersediaan koleksi populer.
+              Pilih kelompok <strong>Mahasiswa</strong>, <strong>Dosen</strong>, atau <strong>Staf</strong> — data profil, batas pinjam, dan kalender UNP langsung terisi otomatis.
             </p>
           </div>
           <div class="hero-stats-inline">
             <div class="hero-stat-pill">
               <span class="hero-stat-val">{{ db_stats.total }}</span>
-              <span class="hero-stat-label">Total Log Prediksi</span>
+              <span class="hero-stat-label">Total Transaksi</span>
             </div>
             <div class="hero-stat-pill">
               <span class="hero-stat-val txt-late">{{ db_stats.total_berisiko }}</span>
-              <span class="hero-stat-label">Terdeteksi Berisiko</span>
+              <span class="hero-stat-label">Perlu Pengingat</span>
             </div>
             <div class="hero-stat-pill">
               <span class="hero-stat-val text-cyan">{{ db_stats.total_terkirim }}</span>
@@ -166,17 +165,17 @@
         </div>
       </section>
 
-      <!-- 3. BENTO UTAMA: FORM INPUT & HASIL GAUGE PREDIKSI -->
+      <!-- 2. WORKSPACE UTAMA PETUGAS: FORM 2 LANGKAH & SKOR RISIKO -->
       <section class="bento-main" id="prediksi-engine">
         <div class="card">
           <div class="card-header">
-            <h2>1. Form Transaksi Peminjaman (POST /predict)</h2>
-            <span class="card-badge">Input Tervalidasi</span>
+            <h2>1. Form Peminjaman Buku</h2>
+            <span class="card-badge">Mudah · Otomatis</span>
           </div>
 
           {% if errors %}
           <div class="alert-error" id="errorAlertBox">
-            <strong>⚠️ Notifikasi Validasi Data (HTTP 400):</strong>
+            <strong>⚠️ Notifikasi Validasi Data:</strong>
             <ul style="margin:6px 0 8px 18px; padding:0;">
               {% for err in errors %}
               <li>{{ err }}</li>
@@ -189,101 +188,174 @@
           {% endif %}
 
           <form method="POST" action="/predict" id="predictForm">
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="id_anggota">
-                  ID Anggota
-                  <button type="button" class="live-ratio-pill" style="background:none; border:none; padding:0; cursor:pointer;" onclick="assignFreshId()">🔄 Saran ID Baru</button>
-                </label>
-                <input class="well-input" type="text" id="id_anggota" name="id_anggota"
-                       placeholder="Contoh: A10501 atau {{ next_id }}" value="{{ form_data.get('id_anggota', 'A10501') }}" oninput="checkIdStatusHint(true)" />
-                <span id="memberStatusHint" class="text-sec" style="font-size:0.74rem; margin-top:5px;">
-                  ID baru otomatis didaftarkan; ID lama harus sesuai nama awal.
-                </span>
+            {% set cur_jenis = form_data.get('jenis_anggota', 'mahasiswa') %}
+            {% set cur_kat = form_data.get('kategori_buku', 'teks') %}
+            <input type="hidden" id="jenis_anggota" name="jenis_anggota" value="{{ cur_jenis }}" />
+
+            <!-- LANGKAH 1: PILIH KELOMPOK PERAN -> DAFTAR TERFILTER OTOMATIS -->
+            <div class="step-section">
+              <div class="step-head">
+                <div class="step-title">
+                  <span class="step-num">1</span>
+                  <span>Pilih Kelompok &amp; Anggota</span>
+                </div>
+                <button type="button" class="btn-chip" style="padding:4px 10px; font-size:0.74rem;" onclick="assignFreshId()">➕ Anggota Baru ({{ next_id }})</button>
               </div>
 
-              <div class="form-group">
-                <label for="nama_anggota">Nama Anggota <span>Sesuai pemilik awal ID</span></label>
-                <input class="well-input" type="text" id="nama_anggota" name="nama_anggota"
-                       placeholder="Contoh: Rizky Pratama" value="{{ form_data.get('nama_anggota', 'Rizky Pratama') }}" />
+              <div class="role-tabs-bar" id="segJenis" role="group" aria-label="Kelompok Anggota">
+                <button type="button" class="seg-btn {{ 'active' if cur_jenis == 'mahasiswa' else '' }}" data-role="mahasiswa" onclick="selectJenis('mahasiswa', this)">
+                  🎓 Mahasiswa <span class="role-count-pill">{{ dummy_groups.get('mahasiswa', [])|length }}</span>
+                </button>
+                <button type="button" class="seg-btn {{ 'active' if cur_jenis == 'dosen' else '' }}" data-role="dosen" onclick="selectJenis('dosen', this)">
+                  👨‍🏫 Dosen <span class="role-count-pill">{{ dummy_groups.get('dosen', [])|length }}</span>
+                </button>
+                <button type="button" class="seg-btn {{ 'active' if cur_jenis == 'staf' else '' }}" data-role="staf" onclick="selectJenis('staf', this)">
+                  🏛️ Staf <span class="role-count-pill">{{ dummy_groups.get('staf', [])|length }}</span>
+                </button>
               </div>
 
-              <div class="form-group full">
-                <label for="akhir_semester">Periode Akademik</label>
-                <select class="well-input" id="akhir_semester" name="akhir_semester" data-selected="{{ '1' if form_data.get('akhir_semester') in ['1', 1] else '0' }}">
-                  <option value="0">Masa Kuliah Normal (0)</option>
-                  <option value="1">Menjelang Akhir Semester / UAS (1)</option>
-                </select>
-              </div>
+              <div class="picker-row">
+                <div class="form-group picker-main">
+                  <label for="memberQuickSelect" id="memberQuickLabel">
+                    Daftar Anggota Terdaftar
+                    <span id="memberQuickCountHint">Hanya menampilkan kelompok terpilih</span>
+                  </label>
+                  <select class="well-input" id="memberQuickSelect" onchange="pickQuickMember(this)">
+                    <option value="">-- Pilih anggota --</option>
+                  </select>
+                </div>
 
-              <div class="form-group full">
-                <div class="field-label" id="jenisLabel">Jenis Anggota <span>Memengaruhi batas pinjam &amp; audit fairness</span></div>
-                <input type="hidden" id="jenis_anggota" name="jenis_anggota" value="{{ form_data.get('jenis_anggota', 'mahasiswa') }}" />
-                <div class="segmented-group" id="segJenis" role="group" aria-labelledby="jenisLabel">
-                  {% set cur_jenis = form_data.get('jenis_anggota', 'mahasiswa') %}
-                  <button type="button" class="seg-btn {{ 'active' if cur_jenis == 'mahasiswa' else '' }}" onclick="selectJenis('mahasiswa', this)">🎓 Mahasiswa (7 hr)</button>
-                  <button type="button" class="seg-btn {{ 'active' if cur_jenis == 'dosen' else '' }}" onclick="selectJenis('dosen', this)">👨‍🏫 Dosen (14 hr)</button>
-                  <button type="button" class="seg-btn {{ 'active' if cur_jenis == 'staf' else '' }}" onclick="selectJenis('staf', this)">🏛️ Staf (14 hr)</button>
+                <div class="form-group picker-smt" id="semesterFilterWrap">
+                  <label for="semesterFilterQuick">Filter Smt</label>
+                  <select class="well-input" id="semesterFilterQuick" onchange="onSemesterFilterChange()">
+                    <option value="all">Semua Smt</option>
+                    {% for s in range(1, 9) %}
+                    <option value="{{ s }}">Smt {{ s }}</option>
+                    {% endfor %}
+                  </select>
                 </div>
               </div>
 
-              <div class="form-group full">
-                <label for="kategori_buku">Kategori Buku <span>Klik pill atau ketik kategori baru</span></label>
-                <div class="segmented-group" style="margin-bottom:8px;" id="segKat">
-                  {% set cur_kat = form_data.get('kategori_buku', 'teks') %}
-                  <button type="button" class="seg-btn" data-kat="teks" onclick="selectKategori('teks', this)">📘 Teks</button>
-                  <button type="button" class="seg-btn" data-kat="referensi" onclick="selectKategori('referensi', this)">📚 Referensi</button>
-                  <button type="button" class="seg-btn" data-kat="fiksi" onclick="selectKategori('fiksi', this)">📖 Fiksi</button>
-                  <button type="button" class="seg-btn" data-kat="jurnal" onclick="selectKategori('jurnal', this)">📑 Jurnal</button>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="id_anggota">ID Anggota</label>
+                  <input class="well-input" type="text" id="id_anggota" name="id_anggota" list="dummyIdList"
+                         placeholder="Misal: A10501 / A10101" value="{{ form_data.get('id_anggota', 'A10501') }}" oninput="checkIdStatusHint(true)" />
+                  <datalist id="dummyIdList"></datalist>
                 </div>
-                <input class="well-input" type="text" id="kategori_buku" name="kategori_buku"
-                       value="{{ cur_kat }}" placeholder="teks / referensi / fiksi / jurnal / majalah" oninput="syncKategoriPills()" />
+
+                <div class="form-group">
+                  <label for="nama_anggota">Nama Anggota <span>Terisi otomatis</span></label>
+                  <input class="well-input" type="text" id="nama_anggota" name="nama_anggota"
+                         placeholder="Nama lengkap anggota" value="{{ form_data.get('nama_anggota', 'Rizky Pratama') }}" />
+                </div>
+
+                <div class="form-group full" id="semesterWrap">
+                  <label for="semester">Semester Mahasiswa (1–8) <span id="semesterScopeHint">Khusus Mahasiswa</span></label>
+                  <select class="well-input" id="semester" name="semester" data-selected="{{ form_data.get('semester', '5') }}">
+                    {% for s in range(1, 9) %}
+                    <option value="{{ s }}" {{ 'selected' if (form_data.get('semester', '5')|string) == (s|string) else '' }}>Semester {{ s }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
               </div>
 
-              <div class="form-group">
-                <label for="jumlah_buku">Jumlah Buku (1–5)</label>
-                <input class="well-input" type="number" id="jumlah_buku" name="jumlah_buku"
-                       value="{{ form_data.get('jumlah_buku', '3') }}" />
+              <div id="memberStatusHint" class="text-sec" style="font-size:0.74rem; margin-top:6px;">
+                Pilih anggota dari daftar atau ketik ID untuk mengisi data otomatis.
               </div>
 
-              <div class="form-group">
-                <label for="batas_hari">Batas Pinjam (Hari)</label>
-                <input class="well-input" type="number" id="batas_hari" name="batas_hari"
-                       value="{{ form_data.get('batas_hari', '7') }}" />
-              </div>
-
-              <div class="form-group">
-                <label for="riwayat_pinjam">Riwayat Pinjam</label>
-                <input class="well-input" type="number" id="riwayat_pinjam" name="riwayat_pinjam"
-                       value="{{ form_data.get('riwayat_pinjam', '10') }}" oninput="updateLiveRatio()" />
-              </div>
-
-              <div class="form-group">
-                <label for="riwayat_telat">
-                  Riwayat Telat
+              <!-- Ringkasan Data Otomatis (Tersinkron SQLite) -->
+              <div class="auto-profile-box">
+                <div class="auto-profile-head">
+                  <span>📌 Data Profil Otomatis (Sinkron Database)</span>
                   <span class="live-ratio-pill" id="liveRatioLabel">rasio: 0.20</span>
-                </label>
-                <input class="well-input" type="number" id="riwayat_telat" name="riwayat_telat"
-                       value="{{ form_data.get('riwayat_telat', '2') }}" oninput="updateLiveRatio()" />
+                </div>
+                <div class="auto-grid-3">
+                  <div class="form-group">
+                    <label for="jarak_km">Jarak (km)</label>
+                    <input class="well-input" type="number" step="0.1" id="jarak_km" name="jarak_km"
+                           value="{{ form_data.get('jarak_km', '12.0') }}" />
+                  </div>
+                  <div class="form-group">
+                    <label for="riwayat_pinjam">Total Pinjam</label>
+                    <input class="well-input" type="number" id="riwayat_pinjam" name="riwayat_pinjam"
+                           value="{{ form_data.get('riwayat_pinjam', '10') }}" oninput="updateLiveRatio()" />
+                  </div>
+                  <div class="form-group">
+                    <label for="riwayat_telat">Total Telat</label>
+                    <input class="well-input" type="number" id="riwayat_telat" name="riwayat_telat"
+                           value="{{ form_data.get('riwayat_telat', '2') }}" oninput="updateLiveRatio()" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- LANGKAH 2: DETAIL BUKU & KALENDER UNP -->
+            <div class="step-section" style="margin-bottom: 0;">
+              <div class="step-head">
+                <div class="step-title">
+                  <span class="step-num">2</span>
+                  <span>Detail Buku &amp; Tanggal Pinjam</span>
+                </div>
               </div>
 
-              <div class="form-group full">
-                <label for="jarak_km">Jarak Tempat Tinggal ke Kampus (km)</label>
-                <input class="well-input" type="number" step="0.1" id="jarak_km" name="jarak_km"
-                       value="{{ form_data.get('jarak_km', '6.5') }}" />
+              <div class="form-grid">
+                <div class="form-group full">
+                  <label for="kategori_buku">Kategori Buku <span>Pilih kategori atau ketik baru</span></label>
+                  <div class="segmented-group" style="margin-bottom:8px;" id="segKat">
+                    <button type="button" class="seg-btn" data-kat="teks" onclick="selectKategori('teks', this)">📘 Teks</button>
+                    <button type="button" class="seg-btn" data-kat="referensi" onclick="selectKategori('referensi', this)">📚 Referensi</button>
+                    <button type="button" class="seg-btn" data-kat="fiksi" onclick="selectKategori('fiksi', this)">📖 Fiksi</button>
+                    <button type="button" class="seg-btn" data-kat="jurnal" onclick="selectKategori('jurnal', this)">📑 Jurnal</button>
+                  </div>
+                  <input class="well-input" type="text" id="kategori_buku" name="kategori_buku"
+                         value="{{ cur_kat }}" placeholder="teks / referensi / fiksi / jurnal / majalah" oninput="syncKategoriPills()" />
+                </div>
+
+                <div class="form-group">
+                  <label for="jumlah_buku">Jumlah Buku (1–5)</label>
+                  <input class="well-input" type="number" id="jumlah_buku" name="jumlah_buku"
+                         value="{{ form_data.get('jumlah_buku', '3') }}" />
+                </div>
+
+                <div class="form-group">
+                  <label for="batas_hari">Lama Pinjam (Hari) <span>Otomatis peran</span></label>
+                  <input class="well-input" type="number" id="batas_hari" name="batas_hari"
+                         value="{{ form_data.get('batas_hari', '7') }}" />
+                </div>
+
+                <div class="form-group">
+                  <label for="tanggal_transaksi">Tanggal Transaksi</label>
+                  <input class="well-input" type="date" id="tanggal_transaksi" name="tanggal_transaksi"
+                         value="{{ form_data.get('tanggal_transaksi', calendar_info.tanggal) }}" onchange="syncAcademicCalendar()" />
+                </div>
+
+                <div class="form-group">
+                  <label for="akhir_semester">Periode Akademik (SK UNP)</label>
+                  <select class="well-input" id="akhir_semester" name="akhir_semester" data-selected="{{ '1' if form_data.get('akhir_semester') in ['1', 1] else '0' }}">
+                    <option value="0">Masa Kuliah Normal (0)</option>
+                    <option value="1">Menjelang Akhir / UAS (1)</option>
+                  </select>
+                </div>
+
+                <div class="form-group full">
+                  <div class="calendar-hint-box" id="calendarPhaseHint" style="margin-top:0;">
+                    📅 <strong>{{ calendar_info.semester_akademik }}</strong> · {{ calendar_info.kegiatan }} ({{ calendar_info.rentang }}) — <em>{{ calendar_info.sk_rektor }}</em>
+                  </div>
+                </div>
               </div>
             </div>
 
             <div class="btn-row">
-              <button type="submit" class="btn-primary-glow">⚡ Hitung Risiko &amp; Simpan ke Log</button>
+              <button type="submit" class="btn-primary-glow">⚡ Cek Risiko &amp; Simpan Peminjaman</button>
             </div>
           </form>
         </div>
 
-        <!-- Kartu Kanan: Gauge Probabilitas, Kontribusi Fitur & Tombol Kirim Pengingat -->
+        <!-- KARTU KANAN: SKOR RISIKO & TINDAKAN PETUGAS -->
         <div class="card" id="hasil-prediksi">
           <div class="card-header">
-            <h2>2. Skor Risiko &amp; Aksi Petugas</h2>
+            <h2>2. Hasil Risiko &amp; Aksi Petugas</h2>
             <span class="card-badge">Threshold {{ model_info.threshold }}</span>
           </div>
 
@@ -310,11 +382,17 @@
                       stroke-dashoffset="408.4"
                       data-offset="{{ dash_offset|round(1) }}" />
                 <text x="100" y="84" text-anchor="middle" fill="currentColor" font-family="var(--font-mono)" font-size="28" font-weight="800">{{ prob_pct }}%</text>
-                <text x="100" y="106" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-weight="600">PROBABILITAS TERLAMBAT</text>
+                <text x="100" y="106" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-weight="600">PELUANG TERLAMBAT</text>
               </svg>
-              <div class="text-sec" style="font-size:0.84rem; text-align:center;">
+              <div class="text-sec" style="font-size:0.86rem; text-align:center;">
                 {{ result.rekomendasi_petugas }}
               </div>
+              {% if result.updated_member %}
+              <div class="text-sec" style="font-size:0.77rem; margin-top:6px; text-align:center;">
+                Sinkronisasi Anggota: Total Pinjam <strong>{{ result.updated_member.riwayat_pinjam }}</strong> · Total Telat <strong>{{ result.updated_member.riwayat_telat }}</strong>
+                {% if result.semester %} · Semester <strong>{{ result.semester }}</strong>{% endif %}
+              </div>
+              {% endif %}
               {% if result.catatan_input != 'Normal' %}
               <div style="margin-top:6px;" class="status-pill pill-sent">{{ result.catatan_input }}</div>
               {% endif %}
@@ -323,7 +401,7 @@
             {% if result.faktor_kontribusi %}
             <div style="margin-top:6px; padding-top:12px; border-top:1px solid var(--border-subtle);">
               <div class="text-sec" style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">
-                Faktor Pendorong Prediksi Transaksi Ini
+                Alasan Utama Prediksi Ini
               </div>
               <div class="contrib-list">
                 {% for f in result.faktor_kontribusi %}
@@ -344,12 +422,12 @@
 
             {% if result.tombol_pengingat_aktif %}
               <button type="button" class="btn-remind-glow" id="btnRemind" data-log-id="{{ result.log_id }}" onclick="kirimPengingatBtn(this)">
-                📩 Kirim Pengingat Lebih Awal
+                📩 Jadwalkan Pengingat Lebih Awal
               </button>
               <div id="remindStatus" style="margin-top:8px; font-size:0.84rem; font-weight:600; text-align:center;"></div>
             {% else %}
               <button type="button" class="btn-remind-glow" disabled>
-                Tombol Pengingat Nonaktif (Risiko Rendah)
+                Tidak Perlu Pengingat (Risiko Rendah)
               </button>
             {% endif %}
           {% else %}
@@ -357,95 +435,44 @@
               <svg class="gauge-svg" viewBox="0 0 200 135">
                 <path class="gauge-track" d="M 28 115 A 78 78 0 1 1 172 115" />
                 <text x="100" y="84" text-anchor="middle" fill="#64748b" font-family="var(--font-mono)" font-size="24" font-weight="800">--.-%</text>
-                <text x="100" y="106" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="600">MENUNGGU INPUT TRANSAKSI</text>
+                <text x="100" y="106" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="600">SIAP MENERIMA INPUT</text>
               </svg>
               <p class="text-sec" style="font-size:0.86rem; text-align:center; max-width:320px; margin:8px 0 0;">
-                Isi detail transaksi di sebelah kiri atau pilih salah satu <strong>Preset Demo</strong> di bilah atas untuk melihat skor risiko secara real-time.
+                Pilih kelompok <strong>Mahasiswa / Dosen / Staf</strong> di sebelah kiri lalu klik <strong>Cek Risiko &amp; Simpan Peminjaman</strong>.
               </p>
+              <div class="preset-inline-wrap">
+                <button type="button" class="btn-chip" onclick="fillPreset('risk')">🔥 Contoh Berisiko</button>
+                <button type="button" class="btn-chip" onclick="fillPreset('ontime')">✅ Contoh Dosen</button>
+                <button type="button" class="btn-chip" onclick="fillPreset('new')">🆕 Contoh Baru (0)</button>
+              </div>
             </div>
           {% endif %}
         </div>
       </section>
 
-      <!-- 4. ANALITIK MODEL & AUDIT FAIRNESS -->
-      {% if eval_summary %}
-      <section class="bento-analytics" id="analitik-fairness">
-        <div class="card">
-          <div class="card-header">
-            <h2>Perbandingan Model (5-Fold CV &amp; Data Uji)</h2>
-            <span class="card-badge">F1-Score &amp; Recall</span>
-          </div>
-          {% set init = eval_summary.get('initial_cv_4_models', {}) %}
-          {% set opt_test = eval_summary.get('test_metrics', {}).get('threshold_optimal', {}) %}
-          <div class="bar-row">
-            <span>Baseline (CV)</span>
-            <div class="bar-track"><div class="bar-fill bar-fill-muted" data-width="2"></div></div>
-            <span class="mono">0.000</span>
-          </div>
-          <div class="bar-row">
-            <span>MLP (CV)</span>
-            <div class="bar-track"><div class="bar-fill" data-width="34.6"></div></div>
-            <span class="mono">{{ "%.3f"|format(init.get('MLP', {}).get('f1', 0.346)) }}</span>
-          </div>
-          <div class="bar-row">
-            <span>RandomForest</span>
-            <div class="bar-track"><div class="bar-fill" data-width="41.4"></div></div>
-            <span class="mono">{{ "%.3f"|format(init.get('RandomForest', {}).get('f1', 0.414)) }}</span>
-          </div>
-          <div class="bar-row">
-            <span>LogReg Awal</span>
-            <div class="bar-track"><div class="bar-fill" data-width="52.1"></div></div>
-            <span class="mono">{{ "%.3f"|format(init.get('LogReg', {}).get('f1', 0.521)) }}</span>
-          </div>
-          <div class="bar-row">
-            <strong class="text-cyan">LogReg Tuned</strong>
-            <div class="bar-track"><div class="bar-fill bar-fill-success" data-width="{{ (opt_test.get('f1', 0.5534) * 100)|round(1) }}"></div></div>
-            <strong class="mono text-cyan">{{ "%.3f"|format(opt_test.get('f1', 0.5534)) }}</strong>
-          </div>
-          <div class="text-sec" style="font-size:0.78rem; margin-top:10px;">
-            Optimasi threshold <code>t*=0,44</code> via <code>cross_val_predict</code> menaikkan Recall dari 0,632 menjadi <strong>0,760</strong> pada data uji.
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Audit Fairness &amp; Ablasi jarak_km</h2>
-            <span class="card-badge">Mahasiswa · Dosen · Staf</span>
-          </div>
-          {% for row in eval_summary.get('fairness_audit', {}).get('oof_train', {}).get('by_jenis_anggota', []) %}
-          <div class="bar-row">
-            <span class="cap">{{ row.jenis_anggota }} (R)</span>
-            <div class="bar-track"><div class="bar-fill bar-fill-fairness" data-width="{{ (row.recall * 100)|round(1) }}"></div></div>
-            <span class="mono">{{ "%.3f"|format(row.recall) }}</span>
-          </div>
-          {% endfor %}
-          {% set abl = eval_summary.get('ablation_jarak_km', {}) %}
-          <div class="text-sec" style="margin-top:12px; padding:10px 12px; border-radius:10px; background:var(--bg-well); border:1px solid var(--border-subtle); font-size:0.79rem;">
-            <strong>Temuan Ablasi Etika:</strong> Menghapus fitur <code>jarak_km</code> menjaga F1 Uji di
-            <strong>{{ abl.get('tanpa_jarak_km', {}).get('test_f1', 0.549) }}</strong> sekaligus menurunkan selisih recall data uji dari
-            <code>{{ abl.get('dengan_jarak_km', {}).get('test_selisih_recall', 0.2761) }}</code> menjadi
-            <strong class="text-emerald">{{ abl.get('tanpa_jarak_km', {}).get('test_selisih_recall', 0.0037) }}</strong> (Sangat Baik ≤ 0,10).
-          </div>
-        </div>
-      </section>
-      {% endif %}
-
-      <!-- 5. TABEL LOG 20 PREDIKSI TERAKHIR (SQLite) -->
-      <section class="card" id="riwayat-log">
+      <!-- 3. LOG 20 PEMINJAMAN TERAKHIR (LANGSUNG DI BAWAH FORM AGAR PETUGAS MUDAH PANTAU) -->
+      <section class="card section-card-spaced" id="riwayat-log">
         <div class="table-toolbar">
           <div>
-            <h2 style="margin:0; font-size:1.05rem;">Log 20 Prediksi Terakhir (SQLite)</h2>
+            <h2 style="margin:0; font-size:1.05rem;">Log 20 Peminjaman Terakhir (SQLite)</h2>
             <span id="searchLookupBadge" style="font-size:0.78rem; color:var(--text-muted);">Cari nama, ID Anggota (mis. A10501), atau ID Pseudonim (USR-...)</span>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%; max-width:440px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%; max-width:580px;">
             <label for="logSearch" class="sr-only">Cari ID anggota, pseudonim, atau nama</label>
-            <input class="well-input" type="text" id="logSearch" placeholder="Cari ID (A10501), pseudonim (USR-...), atau nama..."
+            <input class="well-input" type="text" id="logSearch" placeholder="Cari ID (A10501 / A10101), nama..."
                    style="padding:7px 12px; font-size:0.82rem; flex:1 1 180px;" oninput="filterHistory()" />
+            <label for="logJenisFilter" class="sr-only">Kelompok anggota</label>
+            <select class="well-input" id="logJenisFilter" style="padding:7px 10px; font-size:0.82rem; flex:0 1 150px;" onchange="filterHistory()">
+              <option value="all">Semua Kelompok</option>
+              <option value="mahasiswa">Mahasiswa</option>
+              <option value="dosen">Dosen</option>
+              <option value="staf">Staf</option>
+            </select>
             <label for="logFilter" class="sr-only">Filter status keterlambatan</label>
-            <select class="well-input" id="logFilter" style="padding:7px 10px; font-size:0.82rem; flex:0 1 160px;" onchange="filterHistory()">
+            <select class="well-input" id="logFilter" style="padding:7px 10px; font-size:0.82rem; flex:0 1 150px;" onchange="filterHistory()">
               <option value="all">Semua Status</option>
               <option value="terlambat">Hanya Terlambat</option>
-              <option value="tidak terlambat">Hanya Tepat Waktu</option>
+              <option value="tidak terlambat">Tepat Waktu</option>
             </select>
           </div>
         </div>
@@ -457,25 +484,25 @@
                 <th>ID</th>
                 <th>Waktu</th>
                 <th>Nama &amp; ID Pseudonim</th>
-                <th>Jenis</th>
+                <th>Kelompok</th>
                 <th>Kategori</th>
                 <th>Pinjam/Telat</th>
                 <th>Probabilitas</th>
                 <th>Status</th>
-                <th>Aksi Pengingat</th>
+                <th>Aksi Petugas</th>
                 <th>Catatan</th>
               </tr>
             </thead>
             <tbody>
               {% for row in history %}
-              <tr data-label="{{ row.label }}" data-pseudonim="{{ row.id_anggota_pseudonim }}">
+              <tr data-label="{{ row.label }}" data-jenis="{{ row.jenis_anggota|lower }}" data-pseudonim="{{ row.id_anggota_pseudonim }}">
                 <td class="mono">#{{ row.id }}</td>
                 <td class="time-sm">{{ row.waktu[5:16] }}</td>
                 <td>
                   <div class="name-bold">{{ row.nama_anggota }}</div>
                   <code class="sub-id">{{ row.id_anggota_pseudonim }}</code>
                 </td>
-                <td class="cap">{{ row.jenis_anggota }}</td>
+                <td class="cap">{{ row.jenis_anggota }}{% if row.semester %} <span class="sub-id">(Smt {{ row.semester }})</span>{% endif %}</td>
                 <td>{{ row.kategori_buku }}</td>
                 <td class="mono">{{ row.riwayat_telat }} / {{ row.riwayat_pinjam }}</td>
                 <td>
@@ -514,10 +541,73 @@
           </table>
         </div>
       </section>
+
+      <!-- 4. STATISTIK & AUDIT FAIRNESS MODEL AI (DI BAGIAN BAWAH) -->
+      {% if eval_summary %}
+      <section class="bento-analytics" id="analitik-fairness">
+        <div class="card">
+          <div class="card-header">
+            <h2>Perbandingan Model AI (5-Fold CV &amp; Uji)</h2>
+            <span class="card-badge">F1-Score &amp; Recall</span>
+          </div>
+          {% set init = eval_summary.get('initial_cv_4_models', {}) %}
+          {% set opt_test = eval_summary.get('test_metrics', {}).get('threshold_optimal', {}) %}
+          <div class="bar-row">
+            <span>Baseline (CV)</span>
+            <div class="bar-track"><div class="bar-fill bar-fill-muted" data-width="2"></div></div>
+            <span class="mono">0.000</span>
+          </div>
+          <div class="bar-row">
+            <span>MLP (CV)</span>
+            <div class="bar-track"><div class="bar-fill" data-width="34.6"></div></div>
+            <span class="mono">{{ "%.3f"|format(init.get('MLP', {}).get('f1', 0.346)) }}</span>
+          </div>
+          <div class="bar-row">
+            <span>RandomForest</span>
+            <div class="bar-track"><div class="bar-fill" data-width="41.4"></div></div>
+            <span class="mono">{{ "%.3f"|format(init.get('RandomForest', {}).get('f1', 0.414)) }}</span>
+          </div>
+          <div class="bar-row">
+            <span>LogReg Awal</span>
+            <div class="bar-track"><div class="bar-fill" data-width="52.1"></div></div>
+            <span class="mono">{{ "%.3f"|format(init.get('LogReg', {}).get('f1', 0.521)) }}</span>
+          </div>
+          <div class="bar-row">
+            <strong class="text-cyan">LogReg Tuned</strong>
+            <div class="bar-track"><div class="bar-fill bar-fill-success" data-width="{{ (opt_test.get('f1', 0.5534) * 100)|round(1) }}"></div></div>
+            <strong class="mono text-cyan">{{ "%.3f"|format(opt_test.get('f1', 0.5534)) }}</strong>
+          </div>
+          <div class="text-sec" style="font-size:0.78rem; margin-top:10px;">
+            Optimasi threshold <code>t*=0,44</code> via <code>cross_val_predict</code> menaikkan Recall dari 0,632 menjadi <strong>0,760</strong> pada data uji.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Audit Keadilan Kelompok &amp; Ablasi Jarak</h2>
+            <span class="card-badge">Mahasiswa · Dosen · Staf</span>
+          </div>
+          {% for row in eval_summary.get('fairness_audit', {}).get('oof_train', {}).get('by_jenis_anggota', []) %}
+          <div class="bar-row">
+            <span class="cap">{{ row.jenis_anggota }} (R)</span>
+            <div class="bar-track"><div class="bar-fill bar-fill-fairness" data-width="{{ (row.recall * 100)|round(1) }}"></div></div>
+            <span class="mono">{{ "%.3f"|format(row.recall) }}</span>
+          </div>
+          {% endfor %}
+          {% set abl = eval_summary.get('ablation_jarak_km', {}) %}
+          <div class="text-sec" style="margin-top:12px; padding:10px 12px; border-radius:10px; background:var(--bg-well); border:1px solid var(--border-subtle); font-size:0.79rem;">
+            <strong>Temuan Ablasi Etika:</strong> Menghapus fitur <code>jarak_km</code> menjaga F1 Uji di
+            <strong>{{ abl.get('tanpa_jarak_km', {}).get('test_f1', 0.549) }}</strong> sekaligus menurunkan selisih recall data uji dari
+            <code>{{ abl.get('dengan_jarak_km', {}).get('test_selisih_recall', 0.2761) }}</code> menjadi
+            <strong class="text-emerald">{{ abl.get('tanpa_jarak_km', {}).get('test_selisih_recall', 0.0037) }}</strong> (Adil ≤ 0,10).
+          </div>
+        </div>
+      </section>
+      {% endif %}
     </main>
   </div>
 
-  <!-- MODAL POP-UP: MODEL CARD & KEBIJAKAN ETIKA -->
+  <!-- MODAL POP-UP: PANDUAN ETIKA -->
   <div class="modal-backdrop" id="ethicsModal" onclick="if(event.target===this) closeModal()">
     <div class="modal-card">
       <div class="card-header">
@@ -535,7 +625,7 @@
     </div>
   </div>
 
-  <!-- IKON NOTIFIKASI ETIKA MENGAMBANG (DIKLIK MUNCUL POPOVER) -->
+  <!-- IKON NOTIFIKASI ETIKA MENGAMBANG -->
   <div class="ethics-fab-wrap" id="ethicsFabWrap">
     <div class="ethics-popover" id="ethicsPopover" role="dialog" aria-label="Prinsip Etika &amp; Privasi">
       <div class="ethics-popover-head">
@@ -555,12 +645,22 @@
 
   <div class="toast" id="toastMsg"></div>
 
+  <!-- DIREKTORI ANGGOTA DUMMY PER KELOMPOK (JSON STATIS) -->
+  <script type="application/json" id="memberDirectoryJson">{{ dummy_groups|tojson }}</script>
+
   <!-- SCRIPT INTERAKTIF DASHBOARD (100% JavaScript Murni tanpa Sintaks Jinja2) -->
   <script>
-    // Deklarasikan seluruh timer di paling atas agar bebas Temporal Dead Zone (TDZ)
     let hintTimer = null;
     let searchTimer = null;
     let toastTimer = null;
+    let MEMBER_DIRECTORY = { mahasiswa: [], dosen: [], staf: [] };
+
+    try {
+      const rawDir = document.getElementById('memberDirectoryJson');
+      if (rawDir && rawDir.textContent) {
+        MEMBER_DIRECTORY = JSON.parse(rawDir.textContent);
+      }
+    } catch (_err) {}
 
     (function initDashboard() {
       const saved = localStorage.getItem('libraryai_theme_v2');
@@ -571,7 +671,6 @@
         document.getElementById('themeToggle').textContent = '🌙 Gelap';
       }
 
-      // Terapkan lebar progress bar & posisi gauge SVG dari atribut data-* secara dinamis
       document.querySelectorAll('[data-width]').forEach(el => {
         el.style.width = el.dataset.width + '%';
       });
@@ -586,11 +685,14 @@
         akhirSel.value = akhirSel.dataset.selected;
       }
 
+      const initialRole = document.getElementById('jenis_anggota').value || 'mahasiswa';
+      toggleSemesterField(initialRole);
+      populateMemberDirectoryByRole(initialRole, true);
       updateLiveRatio();
       syncKategoriPills();
       checkIdStatusHint(false);
+      startLiveClock();
 
-      // Gulir mulus & tampilkan notifikasi toast jelas bila ada error atau hasil prediksi
       if (document.body.dataset.hasError === '1') {
         const errMsg = document.body.dataset.errorMsg || 'Terjadi kesalahan validasi input.';
         showToast('⚠️ ' + errMsg, true);
@@ -610,12 +712,92 @@
       }
     })();
 
+    function getRoleDisplayName(role) {
+      if (role === 'dosen') return 'Dosen';
+      if (role === 'staf') return 'Staf';
+      return 'Mahasiswa';
+    }
+
+    function populateMemberDirectoryByRole(role, preserveCurrentId = true) {
+      const selectEl = document.getElementById('memberQuickSelect');
+      const datalistEl = document.getElementById('dummyIdList');
+      const countHint = document.getElementById('memberQuickCountHint');
+      const roleLabel = document.getElementById('memberQuickLabel');
+      const smtFilterWrap = document.getElementById('semesterFilterWrap');
+      const smtFilterEl = document.getElementById('semesterFilterQuick');
+      if (!selectEl) return;
+
+      const fullList = MEMBER_DIRECTORY[role] || [];
+      let filteredList = fullList;
+
+      if (smtFilterWrap && smtFilterEl) {
+        if (role === 'mahasiswa') {
+          smtFilterWrap.classList.remove('hidden-field');
+          const smtVal = smtFilterEl.value || 'all';
+          if (smtVal !== 'all') {
+            filteredList = fullList.filter(m => String(m.semester || '') === smtVal);
+          }
+        } else {
+          smtFilterWrap.classList.add('hidden-field');
+          smtFilterEl.value = 'all';
+        }
+      }
+
+      if (roleLabel && roleLabel.firstChild) {
+        roleLabel.firstChild.textContent = 'Daftar ' + getRoleDisplayName(role) + ' ';
+      }
+      if (countHint) {
+        countHint.textContent = filteredList.length + ' data ' + getRoleDisplayName(role);
+      }
+
+      const currentId = (document.getElementById('id_anggota').value || '').trim().toUpperCase();
+      selectEl.innerHTML = '';
+      const placeholderOpt = document.createElement('option');
+      placeholderOpt.value = '';
+      placeholderOpt.textContent = '-- Pilih dari ' + filteredList.length + ' ' + getRoleDisplayName(role) + ' --';
+      selectEl.appendChild(placeholderOpt);
+
+      if (datalistEl) datalistEl.innerHTML = '';
+
+      filteredList.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.id_anggota_kode;
+        const smtTxt = (role === 'mahasiswa' && m.semester) ? ('Smt ' + m.semester + ', ') : '';
+        opt.textContent = m.id_anggota_kode + ' — ' + m.nama_anggota + ' (' + smtTxt + m.jarak_km + ' km · telat ' + m.riwayat_telat + '/' + m.riwayat_pinjam + ')';
+        selectEl.appendChild(opt);
+
+        if (datalistEl) {
+          const dOpt = document.createElement('option');
+          dOpt.value = m.id_anggota_kode;
+          dOpt.textContent = m.nama_anggota + ' (' + getRoleDisplayName(role) + ')';
+          datalistEl.appendChild(dOpt);
+        }
+      });
+
+      const foundInFiltered = filteredList.find(m => m.id_anggota_kode.toUpperCase() === currentId);
+      if (foundInFiltered) {
+        selectEl.value = foundInFiltered.id_anggota_kode;
+      } else if (!preserveCurrentId && filteredList.length > 0) {
+        // Saat petugas pindah tab kelompok (misal klik Dosen), langsung isi anggota pertama kelompok tersebut
+        const firstMember = filteredList[0];
+        selectEl.value = firstMember.id_anggota_kode;
+        document.getElementById('id_anggota').value = firstMember.id_anggota_kode;
+        document.getElementById('id_anggota').classList.remove('input-error');
+        applyMemberFieldsOnly(firstMember);
+        checkIdStatusHint(false);
+      }
+    }
+
+    function onSemesterFilterChange() {
+      populateMemberDirectoryByRole('mahasiswa', false);
+    }
+
     function useSuggestedId() {
-      const nextId = document.body.dataset.nextId || 'A10511';
+      const nextId = document.body.dataset.nextId || 'A10601';
       const inp = document.getElementById('id_anggota');
       inp.value = nextId;
       inp.classList.remove('input-error');
-      showToast('✅ ID Anggota diganti ke ' + nextId + ' (unik). Silakan klik Hitung Risiko lagi.');
+      showToast('✅ ID Anggota diganti ke ' + nextId + ' (unik). Silakan klik Cek Risiko lagi.');
     }
 
     function openSidebar() {
@@ -635,7 +817,7 @@
     }
 
     window.addEventListener('scroll', () => {
-      const sections = ['command-center', 'prediksi-engine', 'analitik-fairness', 'riwayat-log'];
+      const sections = ['command-center', 'prediksi-engine', 'riwayat-log', 'analitik-fairness'];
       let current = sections[0];
       for (const id of sections) {
         const el = document.getElementById(id);
@@ -652,17 +834,115 @@
       document.getElementById('themeToggle').textContent = isDark ? '☀️ Terang' : '🌙 Gelap';
     }
 
-    function selectJenis(val, btn) {
+    function startLiveClock() {
+      const clockEl = document.getElementById('liveClockText');
+      const dateEl = document.getElementById('liveDateText');
+      if (!clockEl) return;
+      const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      const hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const tick = () => {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const ss = String(now.getSeconds()).padStart(2, '0');
+        clockEl.textContent = hh + ':' + mm + ':' + ss;
+        if (dateEl) {
+          dateEl.textContent = hari[now.getDay()] + ', ' + now.getDate() + ' ' + bulan[now.getMonth()] + ' ' + now.getFullYear();
+        }
+      };
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    function toggleSemesterField(jenis) {
+      const wrap = document.getElementById('semesterWrap');
+      const sel = document.getElementById('semester');
+      if (!wrap || !sel) return;
+      const isMhs = (jenis === 'mahasiswa');
+      sel.disabled = !isMhs;
+      wrap.classList.toggle('hidden-field', !isMhs);
+    }
+
+    function setRoleTabActive(val, btn) {
       document.getElementById('jenis_anggota').value = val;
       document.querySelectorAll('#segJenis .seg-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      if (btn) {
+        btn.classList.add('active');
+      } else {
+        const matchBtn = document.querySelector('#segJenis .seg-btn[data-role="' + val + '"]');
+        if (matchBtn) matchBtn.classList.add('active');
+      }
       document.getElementById('batas_hari').value = (val === 'mahasiswa') ? 7 : 14;
+      toggleSemesterField(val);
+    }
+
+    function selectJenis(val, btn) {
+      setRoleTabActive(val, btn);
+      populateMemberDirectoryByRole(val, false);
+    }
+
+    function applyMemberFieldsOnly(member) {
+      if (!member) return;
+      document.getElementById('nama_anggota').value = member.nama_anggota || '';
+      if (member.jenis_anggota === 'mahasiswa' && member.semester) {
+        document.getElementById('semester').value = String(member.semester);
+      }
+      if (member.jarak_km !== undefined && member.jarak_km !== null) {
+        document.getElementById('jarak_km').value = member.jarak_km;
+      }
+      if (member.riwayat_pinjam !== undefined && member.riwayat_pinjam !== null) {
+        document.getElementById('riwayat_pinjam').value = member.riwayat_pinjam;
+      }
+      if (member.riwayat_telat !== undefined && member.riwayat_telat !== null) {
+        document.getElementById('riwayat_telat').value = member.riwayat_telat;
+      }
+      updateLiveRatio();
+    }
+
+    function applyMemberProfile(member) {
+      if (!member) return;
+      const role = member.jenis_anggota || 'mahasiswa';
+      setRoleTabActive(role, null);
+      populateMemberDirectoryByRole(role, true);
+      applyMemberFieldsOnly(member);
+      const sel = document.getElementById('memberQuickSelect');
+      if (sel && member.id_anggota_kode) {
+        sel.value = member.id_anggota_kode;
+      }
+    }
+
+    function pickQuickMember(selEl) {
+      const val = (selEl.value || '').trim();
+      if (!val) return;
+      const role = document.getElementById('jenis_anggota').value || 'mahasiswa';
+      const member = (MEMBER_DIRECTORY[role] || []).find(m => m.id_anggota_kode === val);
+      if (!member) return;
+      document.getElementById('id_anggota').value = member.id_anggota_kode;
+      document.getElementById('id_anggota').classList.remove('input-error');
+      applyMemberFieldsOnly(member);
+      checkIdStatusHint(false);
+      showToast('✅ Data ' + getRoleDisplayName(role) + ' "' + member.nama_anggota + '" dimuat.');
+    }
+
+    async function syncAcademicCalendar() {
+      const tglEl = document.getElementById('tanggal_transaksi');
+      const hintBox = document.getElementById('calendarPhaseHint');
+      const akhirEl = document.getElementById('akhir_semester');
+      if (!tglEl || !tglEl.value) return;
+      try {
+        const res = await fetch('/api/kalender-akademik?tanggal=' + encodeURIComponent(tglEl.value));
+        const cal = await res.json();
+        if (akhirEl) akhirEl.value = String(cal.akhir_semester);
+        if (hintBox) {
+          hintBox.innerHTML = '📅 <strong>' + cal.semester_akademik + '</strong> · ' + cal.kegiatan + ' (' + cal.rentang + ') — <em>' + cal.sk_rektor + '</em>';
+        }
+      } catch (_e) {}
     }
 
     function selectKategori(val, btn) {
       document.getElementById('kategori_buku').value = val;
       document.querySelectorAll('#segKat .seg-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      if (btn) btn.classList.add('active');
     }
 
     function syncKategoriPills() {
@@ -680,11 +960,17 @@
     }
 
     function assignFreshId() {
-      const nextId = document.body.dataset.nextId || 'A10511';
+      const nextId = document.body.dataset.nextId || 'A10601';
+      document.getElementById('memberQuickSelect').value = '';
       document.getElementById('id_anggota').value = nextId;
       document.getElementById('id_anggota').classList.remove('input-error');
+      document.getElementById('nama_anggota').value = '';
+      document.getElementById('riwayat_pinjam').value = 0;
+      document.getElementById('riwayat_telat').value = 0;
+      updateLiveRatio();
       checkIdStatusHint(false);
-      showToast('🆔 ID baru ' + nextId + ' siap digunakan. Isi Nama Anggota lalu langsung klik Hitung Risiko.');
+      document.getElementById('nama_anggota').focus();
+      showToast('🆕 Mode Anggota Baru (' + nextId + '). Ketik Nama Anggota lalu klik Cek Risiko.');
     }
 
     function checkIdStatusHint(autoFillExisting = true) {
@@ -696,27 +982,27 @@
         const res = await fetch('/api/anggota?q=' + encodeURIComponent(rid));
         const data = await res.json();
         if (data.found && data.member) {
-          hintEl.innerHTML = '<span class="text-emerald">✓ ID terdaftar milik: <strong>' + data.member.nama_anggota + '</strong> (' + data.member.jenis_anggota + ')</span>';
-          // Menyesuaikan Nama & Jenis Anggota secara otomatis saat ID yang sudah terdaftar diketik
+          const smtInfo = (data.member.jenis_anggota === 'mahasiswa' && data.member.semester)
+            ? (' · Smt ' + data.member.semester)
+            : '';
+          hintEl.innerHTML = '<span class="text-emerald">✓ Terdaftar: <strong>' + data.member.nama_anggota + '</strong> (' + getRoleDisplayName(data.member.jenis_anggota) + smtInfo + ', ' + data.member.jarak_km + ' km, telat ' + data.member.riwayat_telat + '/' + data.member.riwayat_pinjam + ')</span>';
           if (autoFillExisting) {
-            document.getElementById('nama_anggota').value = data.member.nama_anggota;
-            const idxMap = { mahasiswa: 0, dosen: 1, staf: 2 };
-            const btns = document.querySelectorAll('#segJenis .seg-btn');
-            if (idxMap[data.member.jenis_anggota] !== undefined) {
-              selectJenis(data.member.jenis_anggota, btns[idxMap[data.member.jenis_anggota]]);
-            }
+            applyMemberProfile(data.member);
           }
         } else {
-          hintEl.innerHTML = '<span class="text-cyan">• ID baru — otomatis tersimpan atas nama di samping saat prediksi.</span>';
+          hintEl.innerHTML = '<span class="text-cyan">• ID baru — otomatis tersimpan atas nama di atas saat transaksi disimpan.</span>';
         }
-      }, 180);
+      }, 150);
     }
 
     function fillPreset(mode) {
       if (mode === 'risk') {
         document.getElementById('id_anggota').value = 'A10501';
+        setRoleTabActive('mahasiswa', null);
+        populateMemberDirectoryByRole('mahasiswa', true);
+        document.getElementById('memberQuickSelect').value = 'A10501';
         document.getElementById('nama_anggota').value = 'Rizky Pratama';
-        selectJenis('mahasiswa', document.querySelectorAll('#segJenis .seg-btn')[0]);
+        document.getElementById('semester').value = '5';
         selectKategori('teks', document.querySelectorAll('#segKat .seg-btn')[0]);
         document.getElementById('jumlah_buku').value = 5;
         document.getElementById('batas_hari').value = 7;
@@ -724,11 +1010,13 @@
         document.getElementById('riwayat_pinjam').value = 10;
         document.getElementById('riwayat_telat').value = 8;
         document.getElementById('jarak_km').value = 12.0;
-        showToast('Preset Skenario 1 (A10501 — Rizky Pratama) dimuat.');
+        showToast('Contoh Berisiko (A10501 — Mahasiswa) dimuat.');
       } else if (mode === 'ontime') {
-        document.getElementById('id_anggota').value = 'A10502';
-        document.getElementById('nama_anggota').value = 'Dr. Ahmad Fauzi';
-        selectJenis('dosen', document.querySelectorAll('#segJenis .seg-btn')[1]);
+        document.getElementById('id_anggota').value = 'A10101';
+        setRoleTabActive('dosen', null);
+        populateMemberDirectoryByRole('dosen', true);
+        document.getElementById('memberQuickSelect').value = 'A10101';
+        document.getElementById('nama_anggota').value = 'Dr. Ahmad Fauzi, M.Kom.';
         selectKategori('referensi', document.querySelectorAll('#segKat .seg-btn')[1]);
         document.getElementById('jumlah_buku').value = 1;
         document.getElementById('batas_hari').value = 14;
@@ -736,11 +1024,14 @@
         document.getElementById('riwayat_pinjam').value = 20;
         document.getElementById('riwayat_telat').value = 0;
         document.getElementById('jarak_km').value = 3.0;
-        showToast('Preset Skenario 2 (A10502 — Dr. Ahmad Fauzi) dimuat.');
+        showToast('Contoh Tepat Waktu (A10101 — Dosen) dimuat.');
       } else if (mode === 'new') {
         document.getElementById('id_anggota').value = 'A10503';
+        setRoleTabActive('mahasiswa', null);
+        populateMemberDirectoryByRole('mahasiswa', true);
+        document.getElementById('memberQuickSelect').value = 'A10503';
         document.getElementById('nama_anggota').value = 'Siti Rahmawati';
-        selectJenis('mahasiswa', document.querySelectorAll('#segJenis .seg-btn')[0]);
+        document.getElementById('semester').value = '1';
         selectKategori('fiksi', document.querySelectorAll('#segKat .seg-btn')[2]);
         document.getElementById('jumlah_buku').value = 2;
         document.getElementById('batas_hari').value = 7;
@@ -748,7 +1039,7 @@
         document.getElementById('riwayat_pinjam').value = 0;
         document.getElementById('riwayat_telat').value = 0;
         document.getElementById('jarak_km').value = 5.0;
-        showToast('Preset Skenario 3 (A10503 — Anggota Baru riwayat=0) dimuat.');
+        showToast('Contoh Anggota Baru (A10503 — riwayat=0) dimuat.');
       }
       updateLiveRatio();
       checkIdStatusHint(false);
@@ -795,19 +1086,21 @@
     function filterHistory() {
       const q = (document.getElementById('logSearch').value || '').trim().toLowerCase();
       const flt = document.getElementById('logFilter').value;
+      const jenisFlt = (document.getElementById('logJenisFilter') ? document.getElementById('logJenisFilter').value : 'all');
       const badge = document.getElementById('searchLookupBadge');
 
       const applyFilter = (pseudoList) => {
         const list = (pseudoList || []).map(p => p.toLowerCase());
         document.querySelectorAll('#historyTable tbody tr').forEach(tr => {
           const lbl = tr.getAttribute('data-label') || '';
+          const jns = tr.getAttribute('data-jenis') || '';
           const pseudo = (tr.getAttribute('data-pseudonim') || '').toLowerCase();
-          // Wajib pakai textContent (bukan innerText) karena innerText kosong saat baris sedang display:none
           const text = (tr.textContent || '').toLowerCase();
           const matchPseudo = list.some(p => pseudo === p || text.includes(p));
           const matchQ = !q || text.includes(q) || matchPseudo;
           const matchF = flt === 'all' || lbl === flt;
-          tr.style.display = (matchQ && matchF) ? '' : 'none';
+          const matchJ = jenisFlt === 'all' || jns === jenisFlt;
+          tr.style.display = (matchQ && matchF && matchJ) ? '' : 'none';
         });
       };
 

@@ -25,9 +25,11 @@ from flask import Flask, jsonify, render_template, request
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 # Pastikan modul features terdaftar di sys.modules agar joblib dapat memuat LibraryFeatureEngineer
 importlib.import_module("features")
+from dummy_data import generate_dummy_members, get_unp_academic_calendar  # noqa: E402
 
 MODEL_PATH = ROOT_DIR / "models" / "model_terlambat.joblib"
 EVAL_PATH = ROOT_DIR / "reports" / "evaluation_results.json"
@@ -71,6 +73,66 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         ).hexdigest()
         return f"USR-{digest[:12].upper()}"
 
+    def seed_dummy_members() -> None:
+        """Mengisi 150 data dummy tetap (100 Mahasiswa A10501-A10600, 20 Dosen A10101-A10120, 30 Staf A10201-A10230)."""
+        dummy_list = generate_dummy_members()
+        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with sqlite3.connect(app.config["DB_PATH"]) as conn:
+            for item in dummy_list:
+                pseudo = pseudonymize_id(item["id_anggota"])
+                row = conn.execute(
+                    "SELECT id_anggota_pseudonim, id_anggota_kode, semester, is_dummy FROM anggota_master WHERE id_anggota_pseudonim = ?",
+                    (pseudo,),
+                ).fetchone()
+                if row is None:
+                    conn.execute(
+                        """
+                        INSERT INTO anggota_master (
+                            id_anggota_pseudonim, id_anggota_kode, nama_anggota, jenis_anggota,
+                            semester, jarak_km, riwayat_pinjam, riwayat_telat, is_dummy, dibuat_pada
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                        """,
+                        (
+                            pseudo,
+                            item["id_anggota"],
+                            item["nama_anggota"],
+                            item["jenis_anggota"],
+                            item["semester"],
+                            item["jarak_km"],
+                            item["riwayat_pinjam"],
+                            item["riwayat_telat"],
+                            now_str,
+                        ),
+                    )
+                else:
+                    # Lengkapi kolom profil jika baris sebelumnya dibuat sebelum migrasi dummy
+                    if not row[1] or row[3] == 0:
+                        conn.execute(
+                            """
+                            UPDATE anggota_master
+                            SET id_anggota_kode = ?,
+                                jenis_anggota = ?,
+                                semester = COALESCE(semester, ?),
+                                jarak_km = CASE WHEN jarak_km IS NULL OR jarak_km = 5.0 THEN ? ELSE jarak_km END,
+                                riwayat_pinjam = CASE WHEN COALESCE(riwayat_pinjam, 0) = 0 THEN ? ELSE riwayat_pinjam END,
+                                riwayat_telat = CASE WHEN COALESCE(riwayat_pinjam, 0) = 0 THEN ? ELSE riwayat_telat END,
+                                is_dummy = 1
+                            WHERE id_anggota_pseudonim = ?
+                            """,
+                            (
+                                item["id_anggota"],
+                                item["jenis_anggota"],
+                                item["semester"],
+                                item["jarak_km"],
+                                item["riwayat_pinjam"],
+                                item["riwayat_telat"],
+                                pseudo,
+                            ),
+                        )
+            conn.commit()
+
+    seed_dummy_members()
+
     def get_existing_pseudonyms() -> set[str]:
         """Mengambil seluruh id_anggota_pseudonim yang sudah terdaftar di master anggota atau log."""
         with sqlite3.connect(app.config["DB_PATH"]) as conn:
@@ -83,13 +145,24 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         with sqlite3.connect(app.config["DB_PATH"]) as conn:
             conn.row_factory = sqlite3.Row
             row = conn.execute(
-                "SELECT id_anggota_pseudonim, nama_anggota, jenis_anggota, dibuat_pada "
-                "FROM anggota_master WHERE id_anggota_pseudonim = ?",
+                """
+                SELECT id_anggota_pseudonim, id_anggota_kode, nama_anggota, jenis_anggota,
+                       semester, jarak_km, riwayat_pinjam, riwayat_telat, is_dummy, dibuat_pada
+                FROM anggota_master WHERE id_anggota_pseudonim = ?
+                """,
                 (pseudonim,),
             ).fetchone()
         return dict(row) if row else None
 
-    def register_member(raw_id: str, nama: str, jenis: str) -> tuple[dict | None, list[str]]:
+    def register_member(
+        raw_id: str,
+        nama: str,
+        jenis: str,
+        semester: int | None = None,
+        jarak_km: float = 5.0,
+        riwayat_pinjam: int = 0,
+        riwayat_telat: int = 0,
+    ) -> tuple[dict | None, list[str]]:
         """Mendaftarkan anggota baru (1 ID = 1 Nama permanen) ke tabel anggota_master."""
         errs = []
         rid = str(raw_id or "").strip()
@@ -112,18 +185,39 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
                 f"Gunakan ID lain (saran ID baru: {get_next_unique_id()})."
             ]
 
+        sem_val = int(semester) if (jn == "mahasiswa" and semester is not None) else None
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         with sqlite3.connect(app.config["DB_PATH"]) as conn:
             conn.execute(
-                "INSERT INTO anggota_master (id_anggota_pseudonim, id_anggota_kode, nama_anggota, jenis_anggota, dibuat_pada) VALUES (?, ?, ?, ?, ?)",
-                (pseudonim, rid[:30], nm[:60], jn, now),
+                """
+                INSERT INTO anggota_master (
+                    id_anggota_pseudonim, id_anggota_kode, nama_anggota, jenis_anggota,
+                    semester, jarak_km, riwayat_pinjam, riwayat_telat, is_dummy, dibuat_pada
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+                """,
+                (
+                    pseudonim,
+                    rid[:30],
+                    nm[:60],
+                    jn,
+                    sem_val,
+                    round(float(jarak_km), 2),
+                    max(0, int(riwayat_pinjam)),
+                    max(0, int(riwayat_telat)),
+                    now,
+                ),
             )
             conn.commit()
         return {
             "id_anggota": rid,
+            "id_anggota_kode": rid[:30],
             "id_anggota_pseudonim": pseudonim,
             "nama_anggota": nm[:60],
             "jenis_anggota": jn,
+            "semester": sem_val,
+            "jarak_km": round(float(jarak_km), 2),
+            "riwayat_pinjam": max(0, int(riwayat_pinjam)),
+            "riwayat_telat": max(0, int(riwayat_telat)),
             "dibuat_pada": now,
         }, []
 
@@ -225,7 +319,24 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         if riwayat_pinjam is not None and riwayat_telat is not None and riwayat_telat > riwayat_pinjam:
             errors.append("Field 'riwayat_telat' tidak boleh melebihi 'riwayat_pinjam'.")
 
-        akhir_raw = payload.get("akhir_semester", 0)
+        tanggal_raw = str(payload.get("tanggal_transaksi", "")).strip()
+        cal_info = get_unp_academic_calendar(tanggal_raw or None)
+
+        semester_val = None
+        if jenis_anggota == "mahasiswa":
+            sem_raw = payload.get("semester", 1)
+            if sem_raw in (None, ""):
+                sem_raw = 1
+            try:
+                sem_num = int(float(sem_raw))
+                if sem_num < 1 or sem_num > 8:
+                    errors.append(f"Field 'semester' khusus mahasiswa harus 1–8 (diterima: {sem_num}).")
+                else:
+                    semester_val = sem_num
+            except (TypeError, ValueError):
+                errors.append("Field 'semester' harus berupa angka 1–8.")
+
+        akhir_raw = payload.get("akhir_semester", cal_info["akhir_semester"])
         if isinstance(akhir_raw, bool):
             akhir_semester = int(akhir_raw)
         elif str(akhir_raw).strip().lower() in ("1", "true", "ya", "on"):
@@ -250,12 +361,15 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             "id_anggota_pseudonim": pseudonim,
             "nama_anggota": nama_final[:60],
             "jenis_anggota": jenis_anggota,
+            "semester": semester_val,
             "kategori_buku": kategori_buku,
             "jumlah_buku": jumlah_buku,
             "batas_hari": batas_hari,
             "riwayat_pinjam": riwayat_pinjam,
             "riwayat_telat": riwayat_telat,
             "akhir_semester": akhir_semester,
+            "tanggal_transaksi": cal_info["tanggal"],
+            "periode_label": f"{cal_info['semester_akademik']} · {cal_info['kegiatan']}",
             "jarak_km": round(jarak_km, 2),
         }
         return parsed, []
@@ -347,30 +461,39 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             else 0.2
         )
 
-        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        now_dt = datetime.now()
+        tgl_str = parsed.get("tanggal_transaksi") or now_dt.strftime("%Y-%m-%d")
+        timestamp = f"{tgl_str} {now_dt.strftime('%H:%M:%S')}"
+        periode_lbl = parsed.get("periode_label") or get_unp_academic_calendar(tgl_str)["kegiatan"]
+
+        next_pinjam = int(parsed["riwayat_pinjam"]) + 1
+        next_telat = int(parsed["riwayat_telat"]) + (1 if pred_int == 1 else 0)
+
         with sqlite3.connect(app.config["DB_PATH"]) as conn:
             cur = conn.cursor()
             cur.execute(
                 """
                 INSERT INTO log_prediksi (
-                    waktu, id_anggota_pseudonim, nama_anggota, jenis_anggota, kategori_buku,
+                    waktu, id_anggota_pseudonim, nama_anggota, jenis_anggota, semester, kategori_buku,
                     jumlah_buku, batas_hari, riwayat_pinjam, riwayat_telat,
-                    akhir_semester, jarak_km, probabilitas, threshold,
+                    akhir_semester, periode_label, jarak_km, probabilitas, threshold,
                     prediksi_kode, label, tombol_pengingat_aktif,
                     pengingat_dikirim, catatan
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
                 """,
                 (
                     timestamp,
                     parsed["id_anggota_pseudonim"],
                     parsed["nama_anggota"],
                     parsed["jenis_anggota"],
+                    parsed.get("semester"),
                     parsed["kategori_buku"],
                     parsed["jumlah_buku"],
                     parsed["batas_hari"],
                     parsed["riwayat_pinjam"],
                     parsed["riwayat_telat"],
                     parsed["akhir_semester"],
+                    periode_lbl,
                     parsed["jarak_km"],
                     round(proba, 4),
                     threshold,
@@ -381,6 +504,24 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
                 ),
             )
             log_id = cur.lastrowid
+            # Sinkronkan riwayat pinjam & telat pada anggota_master saat transaksi ditambahkan
+            conn.execute(
+                """
+                UPDATE anggota_master
+                SET riwayat_pinjam = ?,
+                    riwayat_telat = ?,
+                    jarak_km = ?,
+                    semester = COALESCE(?, semester)
+                WHERE id_anggota_pseudonim = ?
+                """,
+                (
+                    next_pinjam,
+                    next_telat,
+                    parsed["jarak_km"],
+                    parsed.get("semester"),
+                    parsed["id_anggota_pseudonim"],
+                ),
+            )
             conn.commit()
 
         return {
@@ -388,8 +529,11 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             "waktu": timestamp,
             "id_anggota_pseudonim": parsed["id_anggota_pseudonim"],
             "nama_anggota": parsed["nama_anggota"],
+            "semester": parsed.get("semester"),
+            "periode_label": periode_lbl,
             "input": {
                 "jenis_anggota": parsed["jenis_anggota"],
+                "semester": parsed.get("semester"),
                 "kategori_buku": parsed["kategori_buku"],
                 "jumlah_buku": parsed["jumlah_buku"],
                 "batas_hari": parsed["batas_hari"],
@@ -398,6 +542,13 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
                 "akhir_semester": parsed["akhir_semester"],
                 "jarak_km": parsed["jarak_km"],
                 "rasio_telat_efektif": rasio,
+            },
+            "updated_member": {
+                "id_anggota": parsed["raw_id"],
+                "riwayat_pinjam": next_pinjam,
+                "riwayat_telat": next_telat,
+                "semester": parsed.get("semester"),
+                "jarak_km": parsed["jarak_km"],
             },
             "probabilitas": round(proba, 4),
             "threshold": threshold,
@@ -430,13 +581,14 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
                 """
-                SELECT id_anggota_pseudonim, id_anggota_kode, nama_anggota, jenis_anggota, dibuat_pada
+                SELECT id_anggota_pseudonim, id_anggota_kode, nama_anggota, jenis_anggota,
+                       semester, jarak_km, riwayat_pinjam, riwayat_telat, is_dummy, dibuat_pada
                 FROM anggota_master
                 WHERE id_anggota_pseudonim = ?
                    OR UPPER(id_anggota_pseudonim) LIKE ?
                    OR UPPER(COALESCE(id_anggota_kode, '')) LIKE ?
                    OR LOWER(nama_anggota) LIKE ?
-                ORDER BY dibuat_pada DESC
+                ORDER BY is_dummy DESC, id_anggota_kode ASC, dibuat_pada DESC
                 LIMIT 50
                 """,
                 (pseudonim_from_raw, f"%{q_clean.upper()}%", f"%{q_clean.upper()}%", f"%{q_clean.lower()}%"),
@@ -469,8 +621,9 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         per_page: int | None = 20,
         q: str = "",
         status_filter: str = "all",
+        jenis_filter: str = "all",
     ) -> dict:
-        """Mengambil seluruh riwayat log dengan dukungan filter status, pencarian ID/nama, dan paginasi per 20."""
+        """Mengambil seluruh riwayat log dengan dukungan filter jenis/status, pencarian ID/nama, dan paginasi per 20."""
         where_clauses = []
         params: list = []
 
@@ -478,6 +631,11 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         if st in ("terlambat", "tidak terlambat"):
             where_clauses.append("label = ?")
             params.append(st)
+
+        jn = str(jenis_filter or "all").strip().lower()
+        if jn in ("mahasiswa", "dosen", "staf"):
+            where_clauses.append("LOWER(jenis_anggota) = ?")
+            params.append(jn)
 
         q_clean = str(q or "").strip()
         if q_clean:
@@ -509,9 +667,9 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             if per_page is None or per_page <= 0:
                 rows = conn.execute(
                     f"""
-                    SELECT id, waktu, id_anggota_pseudonim, nama_anggota, jenis_anggota, kategori_buku,
+                    SELECT id, waktu, id_anggota_pseudonim, nama_anggota, jenis_anggota, semester, kategori_buku,
                            jumlah_buku, batas_hari, riwayat_pinjam, riwayat_telat,
-                           akhir_semester, jarak_km, probabilitas, threshold,
+                           akhir_semester, periode_label, jarak_km, probabilitas, threshold,
                            prediksi_kode, label, tombol_pengingat_aktif,
                            pengingat_dikirim, catatan
                     FROM log_prediksi
@@ -536,9 +694,9 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             offset = (safe_page - 1) * per_page
             rows = conn.execute(
                 f"""
-                SELECT id, waktu, id_anggota_pseudonim, nama_anggota, jenis_anggota, kategori_buku,
+                SELECT id, waktu, id_anggota_pseudonim, nama_anggota, jenis_anggota, semester, kategori_buku,
                        jumlah_buku, batas_hari, riwayat_pinjam, riwayat_telat,
-                       akhir_semester, jarak_km, probabilitas, threshold,
+                       akhir_semester, periode_label, jarak_km, probabilitas, threshold,
                        prediksi_kode, label, tombol_pengingat_aktif,
                        pengingat_dikirim, catatan
                 FROM log_prediksi
@@ -567,9 +725,9 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
                 """
-                SELECT id, waktu, id_anggota_pseudonim, nama_anggota, jenis_anggota, kategori_buku,
+                SELECT id, waktu, id_anggota_pseudonim, nama_anggota, jenis_anggota, semester, kategori_buku,
                        jumlah_buku, batas_hari, riwayat_pinjam, riwayat_telat,
-                       akhir_semester, jarak_km, probabilitas, threshold,
+                       akhir_semester, periode_label, jarak_km, probabilitas, threshold,
                        prediksi_kode, label, tombol_pengingat_aktif,
                        pengingat_dikirim, catatan
                 FROM log_prediksi
@@ -608,12 +766,57 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             ).fetchall()
         return [dict(r) for r in rows]
 
+    def fetch_dummy_directory():
+        """Mengambil seluruh anggota tersinkronisasi dikelompokkan per jenis (Mahasiswa, Dosen, Staf)."""
+        with sqlite3.connect(app.config["DB_PATH"]) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                """
+                SELECT id_anggota_kode, id_anggota_pseudonim, nama_anggota, jenis_anggota,
+                       semester, jarak_km, riwayat_pinjam, riwayat_telat, is_dummy
+                FROM anggota_master
+                WHERE COALESCE(id_anggota_kode, '') != ''
+                ORDER BY jenis_anggota ASC, id_anggota_kode ASC
+                """
+            ).fetchall()
+        groups = {"mahasiswa": [], "dosen": [], "staf": []}
+        for r in rows:
+            d = dict(r)
+            jt = d["jenis_anggota"]
+            if jt in groups:
+                groups[jt].append(d)
+        return groups
+
     def get_view_context(result=None, errors=None, form_data=None):
         art = app.config["MODEL_ARTIFACT"]
+        cal_info = get_unp_academic_calendar(
+            (form_data or {}).get("tanggal_transaksi") if form_data else None
+        )
+        default_form = dict(form_data or {})
+        if not default_form:
+            first_m = get_member_by_pseudonim(pseudonymize_id("A10501"))
+            if first_m:
+                default_form = {
+                    "id_anggota": first_m.get("id_anggota_kode") or "A10501",
+                    "nama_anggota": first_m.get("nama_anggota", "Rizky Pratama"),
+                    "jenis_anggota": first_m.get("jenis_anggota", "mahasiswa"),
+                    "semester": str(first_m.get("semester") or 5),
+                    "jarak_km": str(first_m.get("jarak_km") or 12.0),
+                    "riwayat_pinjam": str(first_m.get("riwayat_pinjam") or 0),
+                    "riwayat_telat": str(first_m.get("riwayat_telat") or 0),
+                    "batas_hari": "7" if first_m.get("jenis_anggota", "mahasiswa") == "mahasiswa" else "14",
+                    "akhir_semester": str(cal_info["akhir_semester"]),
+                    "tanggal_transaksi": cal_info["tanggal"],
+                }
+        default_form.setdefault("tanggal_transaksi", cal_info["tanggal"])
+        default_form.setdefault("akhir_semester", str(cal_info["akhir_semester"]))
+
         return {
             "result": result,
             "errors": errors or [],
-            "form_data": form_data or {},
+            "form_data": default_form,
+            "calendar_info": cal_info,
+            "dummy_groups": fetch_dummy_directory(),
             "next_id": get_next_unique_id(),
             "members": fetch_registered_members(50),
             "history": fetch_recent_history(20),
@@ -661,6 +864,12 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             "member": member,
         }), 200
 
+    @app.get("/api/kalender-akademik")
+    def api_kalender_akademik():
+        """Mengembalikan fase Kalender Akademik UNP 2026/2027 berdasarkan tanggal yang dipilih."""
+        tgl = request.args.get("tanggal", "").strip()
+        return jsonify(get_unp_academic_calendar(tgl or None)), 200
+
     @app.post("/predict")
     def predict():
         wants_json = request.is_json or (
@@ -681,13 +890,29 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
 
         # Jika belum terdaftar (khusus jalur auto_register_new), simpan dulu ke anggota_master
         if not get_member_by_pseudonim(parsed["id_anggota_pseudonim"]):
-            register_member(parsed["raw_id"], parsed["nama_anggota"], parsed["jenis_anggota"])
+            register_member(
+                parsed["raw_id"],
+                parsed["nama_anggota"],
+                parsed["jenis_anggota"],
+                semester=parsed.get("semester"),
+                jarak_km=parsed["jarak_km"],
+                riwayat_pinjam=parsed["riwayat_pinjam"],
+                riwayat_telat=parsed["riwayat_telat"],
+            )
 
         res = run_prediction(parsed)
         if wants_json:
             return jsonify(res), 200
 
-        return render_template("index.html", **get_view_context(result=res, form_data=payload))
+        # Segarkan form HTML agar langsung menampilkan riwayat_pinjam & riwayat_telat yang baru bertambah
+        updated_form = dict(payload)
+        upd = res.get("updated_member", {})
+        updated_form["riwayat_pinjam"] = str(upd.get("riwayat_pinjam", parsed["riwayat_pinjam"]))
+        updated_form["riwayat_telat"] = str(upd.get("riwayat_telat", parsed["riwayat_telat"]))
+        if parsed.get("semester") is not None:
+            updated_form["semester"] = str(parsed["semester"])
+        updated_form["tanggal_transaksi"] = parsed.get("tanggal_transaksi", "")
+        return render_template("index.html", **get_view_context(result=res, form_data=updated_form))
 
     @app.errorhandler(500)
     def handle_server_error(err):
@@ -701,6 +926,7 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
     def riwayat():
         q = str(request.args.get("q", "")).strip()
         status_filter = str(request.args.get("status", "all")).strip().lower()
+        jenis_filter = str(request.args.get("jenis", "all")).strip().lower()
         page_arg = request.args.get("page")
         try:
             page = max(1, int(page_arg)) if page_arg is not None else 1
@@ -715,7 +941,7 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         if wants_json:
             per_page_json = 20 if page_arg is not None else None
             paginated = fetch_history_paginated(
-                page=page, per_page=per_page_json, q=q, status_filter=status_filter
+                page=page, per_page=per_page_json, q=q, status_filter=status_filter, jenis_filter=jenis_filter
             )
             return jsonify({
                 "jumlah": len(paginated["rows"]),
@@ -725,13 +951,16 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
                 "riwayat": paginated["rows"],
             }), 200
 
-        paginated = fetch_history_paginated(page=page, per_page=20, q=q, status_filter=status_filter)
+        paginated = fetch_history_paginated(
+            page=page, per_page=20, q=q, status_filter=status_filter, jenis_filter=jenis_filter
+        )
         return render_template(
             "riwayat.html",
             history=paginated["rows"],
             pagination=paginated,
             q=q,
             status_filter=status_filter,
+            jenis_filter=jenis_filter,
             db_stats=fetch_db_stats(),
         )
 
@@ -751,16 +980,16 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
 
     @app.route("/hapus-log/<int:log_id>", methods=["POST", "DELETE"])
     def hapus_log(log_id: int):
-        """Menghapus 1 baris log dan mereset sqlite_sequence agar ID berikutnya melanjutkan data sebelumnya."""
+        """Menghapus 1 baris log, mereset sqlite_sequence, dan menyelaraskan kembali riwayat anggota."""
         with sqlite3.connect(app.config["DB_PATH"]) as conn:
             row = conn.execute(
-                "SELECT id_anggota_pseudonim FROM log_prediksi WHERE id = ?",
+                "SELECT id_anggota_pseudonim, prediksi_kode FROM log_prediksi WHERE id = ?",
                 (log_id,),
             ).fetchone()
             if not row:
                 return jsonify({"status": "error", "message": f"Log #{log_id} tidak ditemukan."}), 404
 
-            pseudo = row[0]
+            pseudo, pred_code = row[0], int(row[1] or 0)
             conn.execute("DELETE FROM log_prediksi WHERE id = ?", (log_id,))
 
             # Reset counter AUTOINCREMENT ke MAX(id) yang tersisa agar data baru melanjutkan dari data sebelumnya
@@ -771,13 +1000,28 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
                 (max_id,),
             )
 
-            # Jika anggota tersebut tidak punya log tersisa, bersihkan dari anggota_master agar ID dapat dipakai ulang
+            # Jika anggota bukan data dummy tetap & tidak punya log tersisa, bersihkan dari anggota_master;
+            # jika masih ada / data dummy tetap, kurangi riwayat_pinjam (dan riwayat_telat jika terlambat)
+            m_info = conn.execute(
+                "SELECT COALESCE(is_dummy, 0) FROM anggota_master WHERE id_anggota_pseudonim = ?",
+                (pseudo,),
+            ).fetchone()
             rem = conn.execute(
                 "SELECT COUNT(*) FROM log_prediksi WHERE id_anggota_pseudonim = ?",
                 (pseudo,),
             ).fetchone()[0]
-            if rem == 0:
+            if m_info and m_info[0] == 0 and rem == 0:
                 conn.execute("DELETE FROM anggota_master WHERE id_anggota_pseudonim = ?", (pseudo,))
+            elif m_info:
+                conn.execute(
+                    """
+                    UPDATE anggota_master
+                    SET riwayat_pinjam = MAX(0, riwayat_pinjam - 1),
+                        riwayat_telat = MAX(0, riwayat_telat - ?)
+                    WHERE id_anggota_pseudonim = ?
+                    """,
+                    (1 if pred_code == 1 else 0, pseudo),
+                )
 
             conn.commit()
 
@@ -821,14 +1065,18 @@ def init_db(db_path: str) -> None:
             )
             """
         )
-        # Migrasi otomatis jika database lama belum memiliki kolom nama_anggota
+        # Migrasi otomatis jika database lama belum memiliki kolom nama_anggota / semester / periode_label
         cols = [r[1] for r in conn.execute("PRAGMA table_info(log_prediksi)").fetchall()]
         if "nama_anggota" not in cols:
             conn.execute(
                 "ALTER TABLE log_prediksi ADD COLUMN nama_anggota TEXT NOT NULL DEFAULT 'Anggota Perpustakaan'"
             )
+        if "semester" not in cols:
+            conn.execute("ALTER TABLE log_prediksi ADD COLUMN semester INTEGER")
+        if "periode_label" not in cols:
+            conn.execute("ALTER TABLE log_prediksi ADD COLUMN periode_label TEXT DEFAULT ''")
 
-        # Tabel master anggota: menjaga aturan 1 ID Anggota = 1 Nama pertama kali dibuat
+        # Tabel master anggota: menyimpan data dummy & aturan 1 ID Anggota = 1 Nama pertama kali dibuat
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS anggota_master (
@@ -836,6 +1084,11 @@ def init_db(db_path: str) -> None:
                 id_anggota_kode TEXT DEFAULT '',
                 nama_anggota TEXT NOT NULL,
                 jenis_anggota TEXT NOT NULL,
+                semester INTEGER,
+                jarak_km REAL NOT NULL DEFAULT 5.0,
+                riwayat_pinjam INTEGER NOT NULL DEFAULT 0,
+                riwayat_telat INTEGER NOT NULL DEFAULT 0,
+                is_dummy INTEGER NOT NULL DEFAULT 0,
                 dibuat_pada TEXT NOT NULL
             )
             """
@@ -843,6 +1096,16 @@ def init_db(db_path: str) -> None:
         m_cols = [r[1] for r in conn.execute("PRAGMA table_info(anggota_master)").fetchall()]
         if "id_anggota_kode" not in m_cols:
             conn.execute("ALTER TABLE anggota_master ADD COLUMN id_anggota_kode TEXT DEFAULT ''")
+        if "semester" not in m_cols:
+            conn.execute("ALTER TABLE anggota_master ADD COLUMN semester INTEGER")
+        if "jarak_km" not in m_cols:
+            conn.execute("ALTER TABLE anggota_master ADD COLUMN jarak_km REAL NOT NULL DEFAULT 5.0")
+        if "riwayat_pinjam" not in m_cols:
+            conn.execute("ALTER TABLE anggota_master ADD COLUMN riwayat_pinjam INTEGER NOT NULL DEFAULT 0")
+        if "riwayat_telat" not in m_cols:
+            conn.execute("ALTER TABLE anggota_master ADD COLUMN riwayat_telat INTEGER NOT NULL DEFAULT 0")
+        if "is_dummy" not in m_cols:
+            conn.execute("ALTER TABLE anggota_master ADD COLUMN is_dummy INTEGER NOT NULL DEFAULT 0")
 
         # Lepaskan index unik di log_prediksi agar 1 anggota terdaftar bisa meminjam berkali-kali
         conn.execute("DROP INDEX IF EXISTS idx_unique_pseudonim")

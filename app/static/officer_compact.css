@@ -1,0 +1,450 @@
+/* officer_compact.css — Layout Petugas Super-Ringkas, Kiri-Kanan 1 Layar & Autocomplete ke Bawah */
+
+.container {
+  max-width: 1400px;
+  padding: 12px 18px 28px;
+}
+
+/* Strip Ringkas Atas (Gabung Judul + Statistik dalam 1 Baris Slim) */
+.unified-top-strip {
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: 8px;
+  padding: 8px 14px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.strip-brand-title {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.strip-kicker {
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--indigo);
+}
+
+.strip-brand-title h1 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+.strip-metrics-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.strip-stat-chip {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 4px 9px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.strip-stat-val {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.strip-stat-lbl {
+  font-size: 0.66rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Workspace Utama Kiri-Kanan Seimbang */
+.bento-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  gap: 12px;
+  margin-bottom: 14px;
+  align-items: stretch;
+}
+
+.bento-main > .card {
+  padding: 12px 14px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bento-main > .card .card-header {
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+}
+
+.bento-main > .card .card-header h2 {
+  font-size: 0.94rem;
+}
+
+/* Blok Langkah Super-Padat */
+.step-section {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  padding: 9px 11px;
+  margin-bottom: 8px;
+}
+body.theme-dark .step-section {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.step-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.79rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.step-num {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--indigo);
+  color: #ffffff;
+  font-size: 0.69rem;
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+}
+
+#predictForm .form-group {
+  min-width: 0;
+  margin: 0;
+}
+
+#predictForm .well-input {
+  padding: 5px 8px;
+  font-size: 0.8rem;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 31px;
+  line-height: 1.25;
+}
+
+#predictForm label,
+#predictForm .field-label {
+  font-size: 0.7rem;
+  margin-bottom: 2px;
+  line-height: 1.2;
+}
+
+/* Tab Kelompok */
+.role-tabs-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--bg-card);
+  padding: 3px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 7px;
+}
+
+.role-tabs-bar .seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 6px;
+  font-size: 0.77rem;
+}
+
+.role-count-pill {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(59, 125, 221, 0.14);
+  color: var(--indigo);
+  font-weight: 700;
+}
+
+.seg-btn.active .role-count-pill {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+/* Baris 1: Cari Nama + Dropdown Anggota + Filter Smt */
+.picker-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr) minmax(0, 0.55fr);
+  gap: 7px;
+  align-items: end;
+  margin-bottom: 6px;
+}
+.picker-row.no-smt {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.35fr);
+}
+
+/* Baris 2: ID Anggota + Nama Anggota + Semester (Sejajar 1 Baris) */
+.identity-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.48fr) minmax(0, 0.75fr);
+  gap: 7px;
+  align-items: end;
+}
+.identity-row.no-smt {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.7fr);
+}
+
+/* Inline DB Profile Chip Strip (1 Baris 34px Pengganti Box Besar) */
+.auto-profile-inline {
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--bg-card);
+  border: 1px dashed var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.ap-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.ap-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  padding: 2px 6px;
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.ap-chip input {
+  width: 48px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-align: center;
+  padding: 1px 2px;
+}
+.ap-chip input:focus {
+  outline: none;
+  background: rgba(59, 125, 221, 0.12);
+  border-radius: 3px;
+}
+
+/* Custom Autocomplete Dropdown Turun ke Bawah */
+.autocomplete-wrap {
+  position: relative;
+}
+
+.autocomplete-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  min-width: 280px;
+  max-height: 230px;
+  overflow-y: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: 8px;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+  z-index: 120;
+  display: none;
+  padding: 4px;
+}
+.autocomplete-menu.open {
+  display: block;
+  animation: fadeUp 0.12s ease;
+}
+
+.ac-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+.ac-item:hover,
+.ac-item.active {
+  background: rgba(59, 125, 221, 0.12);
+}
+
+.ac-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ac-name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ac-sub {
+  font-size: 0.69rem;
+  color: var(--text-muted);
+}
+
+.ac-role-badge {
+  flex-shrink: 0;
+  font-size: 0.67rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--indigo);
+  white-space: nowrap;
+}
+.ac-empty {
+  padding: 9px;
+  text-align: center;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+/* Langkah 2 Compact */
+.kat-inline-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.kat-inline-row .segmented-group {
+  flex: 1 1 auto;
+  margin-bottom: 0;
+  padding: 3px;
+}
+.kat-inline-row .segmented-group .seg-btn {
+  padding: 4px 6px;
+  font-size: 0.74rem;
+  flex: 1 1 50px;
+}
+.kat-inline-row .kat-custom-input {
+  flex: 0 0 120px;
+  width: 120px !important;
+}
+
+.detail-grid-3 {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.3fr);
+  gap: 7px;
+  margin-top: 6px;
+  align-items: end;
+}
+
+.period-auto-strip {
+  margin-top: 6px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: rgba(59, 125, 221, 0.08);
+  border: 1px solid rgba(59, 125, 221, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.71rem;
+  color: var(--text-secondary);
+}
+.period-auto-strip.is-uas {
+  background: rgba(245, 158, 11, 0.11);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+#predictForm .btn-row {
+  margin-top: 8px;
+}
+#predictForm .btn-primary-glow {
+  padding: 8px 14px;
+  font-size: 0.86rem;
+}
+
+.hidden-field {
+  display: none !important;
+}
+
+.preset-inline-wrap {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.kpi-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.section-card-spaced {
+  margin-bottom: 16px;
+}
+
+@media (max-width: 1080px) {
+  .bento-main { grid-template-columns: 1fr; }
+  .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 700px) {
+  .picker-row, .picker-row.no-smt, .identity-row, .identity-row.no-smt, .detail-grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .kat-inline-row { flex-wrap: wrap; }
+  .kat-inline-row .kat-custom-input { flex: 1 1 100%; width: 100% !important; }
+  .role-tabs-bar { grid-template-columns: 1fr; }
+  .kpi-grid-4 { grid-template-columns: 1fr 1fr; }
+}

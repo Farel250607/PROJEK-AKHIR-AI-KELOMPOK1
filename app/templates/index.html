@@ -6,9 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LibraryAI — Dasbor Petugas Perpustakaan UNP</title>
   <!-- Favicon logo maskot perpustakaan modern -->
-  <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo_library.png') }}?v=unp2026_v8" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}?v=unp2026_v8" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='officer_compact.css') }}?v=unp2026_v8" />
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo_library.png') }}?v=unp2026_v10" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}?v=unp2026_v10" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='officer_compact.css') }}?v=unp2026_v10" />
 </head>
 <body data-has-result="{{ '1' if result else '0' }}" data-has-error="{{ '1' if errors else '0' }}" data-error-msg="{{ errors[0] if errors else '' }}" data-next-id="{{ next_id }}" data-today="{{ calendar_info.tanggal }}">
   <!-- Backdrop gelap untuk menutup laci sidebar di HP & Tablet -->
@@ -19,7 +19,7 @@
     <div>
       <div class="brand-lockup">
         <div class="brand-badge">
-          <img src="{{ url_for('static', filename='logo_library.png') }}?v=unp2026_v8" alt="Logo LibraryAI" width="42" height="42" style="width:42px;height:42px;object-fit:contain;border-radius:8px;display:block;" />
+          <img src="{{ url_for('static', filename='logo_library.png') }}?v=unp2026_v10" alt="Logo LibraryAI" width="42" height="42" style="width:42px;height:42px;object-fit:contain;border-radius:8px;display:block;" />
         </div>
         <div class="brand-text">
           <h2>LibraryAI</h2>
@@ -172,33 +172,16 @@
                 </button>
               </div>
 
-              <div class="picker-row {{ 'no-smt' if cur_jenis != 'mahasiswa' else '' }}" id="pickerRow">
+              <div class="picker-row" id="pickerRow">
                 <div class="form-group autocomplete-wrap" id="searchAutocompleteWrap">
-                  <label for="memberSearchBox">Cari Nama atau ID</label>
+                  <label for="memberSearchBox" id="memberQuickLabel">
+                    Cari Anggota (Nama / ID)
+                    <span id="memberQuickCountHint">100 Mahasiswa</span>
+                  </label>
                   <input class="well-input" type="text" id="memberSearchBox" autocomplete="off"
-                         placeholder="🔍 Ketik 1 huruf (mis. r / nadia)..."
+                         placeholder="🔍 Klik atau ketik nama / ID (mis. Nadia / A10505)..."
                          oninput="onMemberSearchInput()" onfocus="onMemberSearchFocus()" onkeydown="onMemberSearchKeydown(event)" />
                   <div class="autocomplete-menu" id="memberAutocomplete" role="listbox" aria-label="Hasil Pencarian Anggota"></div>
-                </div>
-
-                <div class="form-group">
-                  <label for="memberQuickSelect" id="memberQuickLabel">
-                    Pilih dari Daftar
-                    <span id="memberQuickCountHint">Tersinkron</span>
-                  </label>
-                  <select class="well-input" id="memberQuickSelect" onchange="pickQuickMember(this)">
-                    <option value="">-- Pilih anggota --</option>
-                  </select>
-                </div>
-
-                <div class="form-group {{ 'hidden-field' if cur_jenis != 'mahasiswa' else '' }}" id="semesterFilterWrap">
-                  <label for="semesterFilterQuick">Filter Smt</label>
-                  <select class="well-input" id="semesterFilterQuick" onchange="onSemesterFilterChange()">
-                    <option value="all">Semua</option>
-                    {% for s in range(1, 9) %}
-                    <option value="{{ s }}">Smt {{ s }}</option>
-                    {% endfor %}
-                  </select>
                 </div>
               </div>
 
@@ -847,25 +830,26 @@
       const menu = document.getElementById('memberAutocomplete');
       if (!menu) return;
       const q = (queryRaw || '').trim().toLowerCase().replace(/\([a-z]\d+\)$/i, '').trim();
-      if (!q) {
-        closeAutocompleteMenu();
-        return;
-      }
-
       const activeRole = document.getElementById('jenis_anggota').value || 'mahasiswa';
-      const inRole = (MEMBER_DIRECTORY[activeRole] || []).filter(m =>
-        m.nama_anggota.toLowerCase().includes(q) || m.id_anggota_kode.toLowerCase().includes(q)
-      );
-      const otherRoles = getAllDirectoryMembers().filter(m =>
-        m.jenis_anggota !== activeRole &&
-        (m.nama_anggota.toLowerCase().includes(q) || m.id_anggota_kode.toLowerCase().includes(q))
-      );
+      const roleList = MEMBER_DIRECTORY[activeRole] || [];
 
-      acCurrentMatches = [...inRole, ...otherRoles].slice(0, 15);
+      if (!q) {
+        // Saat kotak pencarian diklik tanpa ketik, tampilkan daftar kelompok aktif
+        acCurrentMatches = roleList.slice(0, 25);
+      } else {
+        const inRole = roleList.filter(m =>
+          m.nama_anggota.toLowerCase().includes(q) || m.id_anggota_kode.toLowerCase().includes(q)
+        );
+        const otherRoles = getAllDirectoryMembers().filter(m =>
+          m.jenis_anggota !== activeRole &&
+          (m.nama_anggota.toLowerCase().includes(q) || m.id_anggota_kode.toLowerCase().includes(q))
+        );
+        acCurrentMatches = [...inRole, ...otherRoles].slice(0, 20);
+      }
       acActiveIdx = -1;
 
       if (acCurrentMatches.length === 0) {
-        menu.innerHTML = '<div class="ac-empty">Tidak ada anggota dengan kata "' + escapeHtmlStr(q) + '".</div>';
+        menu.innerHTML = '<div class="ac-empty">Tidak ada anggota yang cocok' + (q ? (' dengan "' + escapeHtmlStr(q) + '"') : '') + '.</div>';
         menu.classList.add('open');
         return;
       }
@@ -895,9 +879,7 @@
 
     function onMemberSearchFocus() {
       const box = document.getElementById('memberSearchBox');
-      if (box && box.value.trim().length >= 1) {
-        renderAutocompleteMenu(box.value);
-      }
+      renderAutocompleteMenu(box ? box.value : '');
     }
 
     function onMemberSearchKeydown(ev) {
@@ -954,87 +936,38 @@
     });
 
     function populateMemberDirectoryByRole(role, preserveCurrentId = true) {
-      const selectEl = document.getElementById('memberQuickSelect');
       const datalistEl = document.getElementById('dummyIdList');
       const countHint = document.getElementById('memberQuickCountHint');
-      const roleLabel = document.getElementById('memberQuickLabel');
-      const smtFilterWrap = document.getElementById('semesterFilterWrap');
-      const smtFilterEl = document.getElementById('semesterFilterQuick');
       const searchBoxEl = document.getElementById('memberSearchBox');
-      if (!selectEl) return;
 
-      const fullList = MEMBER_DIRECTORY[role] || [];
-      let filteredList = fullList;
+      const filteredList = MEMBER_DIRECTORY[role] || [];
 
-      if (smtFilterWrap && smtFilterEl) {
-        if (role === 'mahasiswa') {
-          smtFilterWrap.classList.remove('hidden-field');
-          const smtVal = smtFilterEl.value || 'all';
-          if (smtVal !== 'all') {
-            filteredList = filteredList.filter(m => String(m.semester || '') === smtVal);
-          }
-        } else {
-          smtFilterWrap.classList.add('hidden-field');
-          smtFilterEl.value = 'all';
-        }
-      }
-
-      const rawSearch = (searchBoxEl ? searchBoxEl.value : '').trim().toLowerCase().replace(/\([a-z]\d+\)$/i, '').trim();
-      if (rawSearch) {
-        filteredList = filteredList.filter(m =>
-          m.nama_anggota.toLowerCase().includes(rawSearch) ||
-          m.id_anggota_kode.toLowerCase().includes(rawSearch)
-        );
-      }
-
-      if (roleLabel && roleLabel.firstChild) {
-        roleLabel.firstChild.textContent = 'Daftar ' + getRoleDisplayName(role) + ' ';
+      if (searchBoxEl) {
+        searchBoxEl.placeholder = '🔍 Cari nama / ID ' + getRoleDisplayName(role) + ' (ketik 1 huruf)...';
       }
       if (countHint) {
         countHint.textContent = filteredList.length + ' ' + getRoleDisplayName(role);
       }
 
-      const currentId = (document.getElementById('id_anggota').value || '').trim().toUpperCase();
-      selectEl.innerHTML = '';
-      const placeholderOpt = document.createElement('option');
-      placeholderOpt.value = '';
-      placeholderOpt.textContent = filteredList.length
-        ? ('-- Pilih (' + filteredList.length + ' ' + getRoleDisplayName(role) + ') --')
-        : ('-- Tidak ada kecocokan di ' + getRoleDisplayName(role) + ' --');
-      selectEl.appendChild(placeholderOpt);
-
-      if (datalistEl) datalistEl.innerHTML = '';
-
-      filteredList.forEach(m => {
-        const opt = document.createElement('option');
-        opt.value = m.id_anggota_kode;
-        const smtTxt = (role === 'mahasiswa' && m.semester) ? ('Smt ' + m.semester + ', ') : '';
-        opt.textContent = m.id_anggota_kode + ' — ' + m.nama_anggota + ' (' + smtTxt + m.riwayat_telat + '/' + m.riwayat_pinjam + ')';
-        selectEl.appendChild(opt);
-
-        if (datalistEl) {
+      if (datalistEl) {
+        datalistEl.innerHTML = '';
+        filteredList.forEach(m => {
           const dOpt = document.createElement('option');
           dOpt.value = m.id_anggota_kode;
           dOpt.textContent = m.nama_anggota + ' (' + getRoleDisplayName(role) + ')';
           datalistEl.appendChild(dOpt);
-        }
-      });
+        });
+      }
 
+      const currentId = (document.getElementById('id_anggota').value || '').trim().toUpperCase();
       const foundInFiltered = filteredList.find(m => m.id_anggota_kode.toUpperCase() === currentId);
-      if (foundInFiltered) {
-        selectEl.value = foundInFiltered.id_anggota_kode;
-      } else if (!preserveCurrentId && filteredList.length > 0) {
+      if (!foundInFiltered && !preserveCurrentId && filteredList.length > 0) {
         const firstMember = filteredList[0];
-        selectEl.value = firstMember.id_anggota_kode;
         document.getElementById('id_anggota').value = firstMember.id_anggota_kode;
         document.getElementById('id_anggota').classList.remove('input-error');
         applyMemberFieldsOnly(firstMember);
         checkIdStatusHint(false);
       }
-    }
-
-    function onSemesterFilterChange() {
-      populateMemberDirectoryByRole('mahasiswa', false);
     }
 
     function useSuggestedId() {
@@ -1159,23 +1092,6 @@
       setRoleTabActive(role, null);
       populateMemberDirectoryByRole(role, true);
       applyMemberFieldsOnly(member);
-      const sel = document.getElementById('memberQuickSelect');
-      if (sel && member.id_anggota_kode) {
-        sel.value = member.id_anggota_kode;
-      }
-    }
-
-    function pickQuickMember(selEl) {
-      const val = (selEl.value || '').trim();
-      if (!val) return;
-      const role = document.getElementById('jenis_anggota').value || 'mahasiswa';
-      const member = (MEMBER_DIRECTORY[role] || []).find(m => m.id_anggota_kode === val);
-      if (!member) return;
-      document.getElementById('id_anggota').value = member.id_anggota_kode;
-      document.getElementById('id_anggota').classList.remove('input-error');
-      applyMemberFieldsOnly(member);
-      checkIdStatusHint(false);
-      showToast('✅ Data ' + getRoleDisplayName(role) + ' "' + member.nama_anggota + '" dimuat.');
     }
 
     async function syncAcademicCalendar() {
@@ -1228,9 +1144,9 @@
 
     function assignFreshId() {
       const nextId = document.body.dataset.nextId || 'A10601';
-      document.getElementById('memberQuickSelect').value = '';
       const box = document.getElementById('memberSearchBox');
       if (box) box.value = '';
+      closeAutocompleteMenu();
       document.getElementById('id_anggota').value = nextId;
       document.getElementById('id_anggota').classList.remove('input-error');
       document.getElementById('nama_anggota').value = '';
@@ -1276,7 +1192,6 @@
         document.getElementById('id_anggota').value = 'A10501';
         setRoleTabActive('mahasiswa', null);
         populateMemberDirectoryByRole('mahasiswa', true);
-        document.getElementById('memberQuickSelect').value = 'A10501';
         document.getElementById('nama_anggota').value = 'Rizky Pratama';
         document.getElementById('semester').value = '5';
         selectKategori('teks', document.querySelectorAll('#segKat .seg-btn')[0]);
@@ -1292,7 +1207,6 @@
         document.getElementById('id_anggota').value = 'A10101';
         setRoleTabActive('dosen', null);
         populateMemberDirectoryByRole('dosen', true);
-        document.getElementById('memberQuickSelect').value = 'A10101';
         document.getElementById('nama_anggota').value = 'Dr. Ahmad Fauzi, M.Kom.';
         selectKategori('referensi', document.querySelectorAll('#segKat .seg-btn')[1]);
         document.getElementById('jumlah_buku').value = 1;
@@ -1307,7 +1221,6 @@
         document.getElementById('id_anggota').value = 'A10503';
         setRoleTabActive('mahasiswa', null);
         populateMemberDirectoryByRole('mahasiswa', true);
-        document.getElementById('memberQuickSelect').value = 'A10503';
         document.getElementById('nama_anggota').value = 'Siti Rahmawati';
         document.getElementById('semester').value = '1';
         selectKategori('fiksi', document.querySelectorAll('#segKat .seg-btn')[2]);

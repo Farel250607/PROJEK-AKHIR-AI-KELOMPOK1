@@ -38,8 +38,9 @@ d:\TUGAS AI KELOMPOK\
 ├── models/
 │   └── model_terlambat.joblib         # [App Engineer] Pipeline terlatih + threshold v1.0
 ├── app/
-│   ├── app.py                         # [App Engineer] Flask API (/predict, /riwayat, /kirim-pengingat)
+│   ├── app.py                         # [App Engineer] Flask API (/predict, /riwayat, /hapus-log)
 │   ├── prediksi_log.db                # Database SQLite log prediksi
+│   ├── static/team/                   # Foto 5 peran Tim Kelompok 1 (pm, de, me, ie, qa)
 │   └── templates/                     # Antarmuka web petugas sirkulasi (index.html, riwayat.html)
 ├── tests/
 │   └── test_app_scenarios.py          # [QA & Ethics] Uji otomatis 6 skenario aplikasi
@@ -77,6 +78,21 @@ d:\TUGAS AI KELOMPOK\
    python app/app.py
    ```
    Akses antarmuka petugas di `http://127.0.0.1:5000` dan riwayat JSON di `http://127.0.0.1:5000/riwayat?format=json`.
+
+---
+
+## Cara Mengganti Foto Tim Kelompok 1 (5 Peran)
+
+Foto profil pada bagian **Tim Pengembang · Kelompok 1 (5 Peran)** diatur langsung dari dalam kode (tanpa tombol unggah di web):
+
+1. **Letak folder file foto**: `app/static/team/`
+   - `app/static/team/pm.jpg` — **Project Manager (PM)**: Muhammad Farel Fresh Dani (`25343022`)
+   - `app/static/team/de.png` — **Data Engineer (DE)**: Raihan Muhammad Ikhsan (`25343151`)
+   - `app/static/team/me.png` — **Model Engineer (ME)**: Indah Azzahra (`25343171`)
+   - `app/static/team/ie.png` — **App / Integration (IE)**: Rayhan Fadilah Oesman (`25343081`)
+   - `app/static/team/qa.png` — **QA & Ethics Officer (QA)**: Dimas Bagus Saputra (`25343109`)
+2. **Cara ganti cepat**: Timpa file di `app/static/team/` menggunakan nama file yang sama (atau simpan dengan format/nama lain, misalnya `.jpg` / `.webp`).
+3. **Jika mengubah nama atau ekstensi file**: Perbarui nilai `"photo_file"` pada dictionary `TEAM_ROSTER` di `app/app.py`, misalnya `"photo_file": "team/de.jpg"`.
 
 ---
 

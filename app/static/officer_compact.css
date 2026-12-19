@@ -1,4 +1,4 @@
-/* officer_compact.css — UI Petugas Modern, Bersih, Jelas & Tidak Padat (Zero Duplikasi) */
+  /* officer_compact.css — UI Petugas Modern, Bersih, Jelas & Tidak Padat (Zero Duplikasi) */
 
 .container {
   max-width: 1380px;
@@ -502,15 +502,129 @@ body.theme-dark .mp-role-pill {
   margin-bottom: 16px;
 }
 
+/* PROFIL TIM PENGEMBANG KELOMPOK 1 (5 PERAN DI BAGIAN BAWAH - COMPACT) */
+#tim-kelompok.card {
+  padding: 14px 16px;
+}
+
+#tim-kelompok .card-header {
+  margin-bottom: 10px;
+}
+
+.team-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.team-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.team-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+  border-color: var(--indigo);
+}
+
+.team-photo-box {
+  position: relative;
+  width: 100%;
+  height: 112px;
+  background: var(--bg-card);
+  overflow: hidden;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.team-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+  display: block;
+}
+
+.team-accent-pm { --team-accent: #1d4ed8; }
+.team-accent-de { --team-accent: #0f766e; }
+.team-accent-me { --team-accent: #6d28d9; }
+.team-accent-ie { --team-accent: #b45309; }
+.team-accent-qa { --team-accent: #be123c; }
+
+.team-code-tag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--team-accent, var(--indigo));
+  padding: 1px 6px;
+  border-radius: 999px;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.22);
+}
+
+.team-card-body {
+  padding: 8px 10px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.team-role-title {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--team-accent, var(--indigo));
+}
+
+.team-member-name {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.22;
+}
+
+.team-member-nim {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  color: var(--text-muted);
+}
+
+.team-member-duty {
+  margin: 3px 0 0;
+  font-size: 0.69rem;
+  color: var(--text-secondary);
+  line-height: 1.32;
+}
+
+@media (max-width: 1180px) {
+  .team-grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 @media (max-width: 1080px) {
   .bento-main { grid-template-columns: 1fr; }
   .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 700px) {
-  .picker-row, .picker-row.no-smt, .detail-grid-3, .manual-grid-2, .manual-grid-3 {
+  .picker-row, .detail-grid-3, .manual-grid-2, .manual-grid-3 {
     grid-template-columns: 1fr;
   }
   .role-tabs-bar { grid-template-columns: 1fr; }
   .kpi-grid-4 { grid-template-columns: 1fr 1fr; }
+  .team-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 460px) {
+  .team-grid-5 { grid-template-columns: 1fr; }
 }

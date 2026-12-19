@@ -6,9 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LibraryAI — Dasbor Petugas Perpustakaan UNP</title>
   <!-- Favicon logo maskot perpustakaan modern -->
-  <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo_library.png') }}?v=unp2026_v10" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}?v=unp2026_v10" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='officer_compact.css') }}?v=unp2026_v10" />
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo_library.png') }}?v=unp2026_v16" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}?v=unp2026_v16" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='officer_compact.css') }}?v=unp2026_v16" />
 </head>
 <body data-has-result="{{ '1' if result else '0' }}" data-has-error="{{ '1' if errors else '0' }}" data-error-msg="{{ errors[0] if errors else '' }}" data-next-id="{{ next_id }}" data-today="{{ calendar_info.tanggal }}">
   <!-- Backdrop gelap untuk menutup laci sidebar di HP & Tablet -->
@@ -19,7 +19,7 @@
     <div>
       <div class="brand-lockup">
         <div class="brand-badge">
-          <img src="{{ url_for('static', filename='logo_library.png') }}?v=unp2026_v10" alt="Logo LibraryAI" width="42" height="42" style="width:42px;height:42px;object-fit:contain;border-radius:8px;display:block;" />
+          <img src="{{ url_for('static', filename='logo_library.png') }}?v=unp2026_v16" alt="Logo LibraryAI" width="42" height="42" style="width:42px;height:42px;object-fit:contain;border-radius:8px;display:block;" />
         </div>
         <div class="brand-text">
           <h2>LibraryAI</h2>
@@ -45,6 +45,9 @@
       <div class="nav-section-label">Evaluasi &amp; Etika</div>
       <a class="nav-item" data-nav="analitik-fairness" href="/#analitik-fairness" onclick="setActiveNav(this)">
         <span>📊</span> Statistik Model AI
+      </a>
+      <a class="nav-item" data-nav="tim-kelompok" href="/#tim-kelompok" onclick="setActiveNav(this)">
+        <span>👥</span> Tim Kelompok 1 (5 Role)
       </a>
       <button type="button" class="nav-item" onclick="openModal(); closeSidebar();">
         <span>🛡️</span> Panduan Etika
@@ -83,6 +86,7 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <a href="/#tim-kelompok" class="btn-chip">👥 Tim Kelompok 1</a>
         <button type="button" class="btn-chip" id="themeToggle" onclick="toggleTheme()">🌙 Gelap</button>
         <a href="/riwayat" class="btn-chip">📜 Semua Riwayat</a>
       </div>
@@ -618,6 +622,35 @@
         </div>
       </section>
       {% endif %}
+
+      <!-- 5. PROFIL TIM PENGEMBANG KELOMPOK 1 (5 PERAN AI + TEMPAT FOTO) -->
+      {% if team_profiles %}
+      <section class="card section-card-spaced" id="tim-kelompok">
+        <div class="card-header">
+          <h2>👥 Tim Pengembang · Kelompok 1 (5 Peran)</h2>
+          <span class="card-badge">S1 Informatika · Universitas Negeri Padang</span>
+        </div>
+
+        <div class="team-grid-5">
+          {% for member in team_profiles %}
+          <article class="team-card team-accent-{{ member.key }}">
+            <div class="team-photo-box">
+              <img class="team-photo-img" id="teamPhotoImg-{{ member.key }}"
+                   src="{{ url_for('static', filename=member.photo_rel) }}?v={{ member.photo_ver }}"
+                   alt="Foto {{ member.nama }} — {{ member.role }}" />
+              <span class="team-code-tag">{{ member.code }}</span>
+            </div>
+            <div class="team-card-body">
+              <span class="team-role-title">{{ member.role }}</span>
+              <h3 class="team-member-name">{{ member.nama }}</h3>
+              <span class="team-member-nim">NIM : {{ member.nim }}</span>
+              <p class="team-member-duty">{{ member.tugas }}</p>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
     </main>
   </div>
 
@@ -660,7 +693,7 @@
   <div class="toast" id="toastMsg"></div>
 
   <!-- DIREKTORI ANGGOTA DUMMY PER KELOMPOK (JSON STATIS) -->
-  <script type="application/json" id="memberDirectoryJson">{{ dummy_groups|tojson }}</script>
+  <textarea id="memberDirectoryJson" class="hidden-field" aria-hidden="true">{{ dummy_groups|tojson }}</textarea>
 
   <!-- SCRIPT INTERAKTIF DASHBOARD (100% JavaScript Murni tanpa Sintaks Jinja2) -->
   <script>
@@ -671,8 +704,9 @@
 
     try {
       const rawDir = document.getElementById('memberDirectoryJson');
-      if (rawDir && rawDir.textContent) {
-        MEMBER_DIRECTORY = JSON.parse(rawDir.textContent);
+      const rawJson = rawDir ? (rawDir.value || rawDir.textContent || '') : '';
+      if (rawJson) {
+        MEMBER_DIRECTORY = JSON.parse(rawJson);
       }
     } catch (_err) {}
 
@@ -995,7 +1029,7 @@
     }
 
     window.addEventListener('scroll', () => {
-      const sections = ['command-center', 'prediksi-engine', 'riwayat-log', 'analitik-fairness'];
+      const sections = ['command-center', 'prediksi-engine', 'riwayat-log', 'analitik-fairness', 'tim-kelompok'];
       let current = sections[0];
       for (const id of sections) {
         const el = document.getElementById(id);

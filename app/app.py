@@ -35,6 +35,58 @@ MODEL_PATH = ROOT_DIR / "models" / "model_terlambat.joblib"
 EVAL_PATH = ROOT_DIR / "reports" / "evaluation_results.json"
 DB_PATH = Path(__file__).resolve().parent / "prediksi_log.db"
 DEFAULT_DEV_SALT = "kel1-unp-ai-2026-secret-salt-do-not-publish"
+TEAM_ROSTER = [
+    {
+        "key": "pm",
+        "code": "PM",
+        "role": "Project Manager",
+        "nama": "Muhammad Farel Fresh Dani",
+        "nim": "25343022",
+        "tugas": "Mengatur jadwal tim, menggali 5 masalah nyata di perpustakaan, merancang alur sistem, & menyusun laporan proyek.",
+        "accent": "#1d4ed8",
+        "photo_file": "team/pm.jpg",
+    },
+    {
+        "key": "de",
+        "code": "DE",
+        "role": "Data Engineer",
+        "nama": "Raihan Muhammad Ikhsan",
+        "nim": "25343151",
+        "tugas": "Menyiapkan 1.200 data pinjaman, melihat pola keterlambatan peminjam, & menyamarkan ID anggota agar privasi aman.",
+        "accent": "#0f766e",
+        "photo_file": "team/de.png",
+    },
+    {
+        "key": "me",
+        "code": "ME",
+        "role": "Model Engineer",
+        "nama": "Indah Azzahra",
+        "nim": "25343171",
+        "tugas": "Melatih otak AI untuk menebak risiko telat & menyetel batas tebakan agar 76% kasus telat bisa terdeteksi lebih awal.",
+        "accent": "#6d28d9",
+        "photo_file": "team/me.png",
+    },
+    {
+        "key": "ie",
+        "code": "IE",
+        "role": "App / Integration",
+        "nama": "Rayhan Fadilah Oesman",
+        "nim": "25343081",
+        "tugas": "Membangun website petugas lengkap dengan 150 data anggota, kalender akademik UNP, & pencatatan riwayat otomatis.",
+        "accent": "#b45309",
+        "photo_file": "team/ie.png",
+    },
+    {
+        "key": "qa",
+        "code": "QA",
+        "role": "QA & Ethics Officer",
+        "nama": "Dimas Bagus Saputra",
+        "nim": "25343109",
+        "tugas": "Menguji semua fitur website (6/6 lulus), memastikan AI adil bagi semua kelompok, & menjaga aturan tanpa denda otomatis.",
+        "accent": "#be123c",
+        "photo_file": "team/qa.png",
+    },
+]
 
 
 def load_eval_summary() -> dict:
@@ -356,6 +408,14 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
 
         if errors:
             return None, errors
+        if (
+            jumlah_buku is None
+            or batas_hari is None
+            or riwayat_pinjam is None
+            or riwayat_telat is None
+            or jarak_km is None
+        ):
+            return None, ["Input numerik tidak lengkap atau tidak valid."]
 
         parsed = {
             "raw_id": raw_id,
@@ -456,9 +516,11 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         if parsed["kategori_buku"] not in known_kategori:
             catatan_unknown.append(f"kategori_buku='{parsed['kategori_buku']}' (kategori baru)")
 
+        r_pinjam = int(parsed["riwayat_pinjam"])
+        r_telat = int(parsed["riwayat_telat"])
         rasio = (
-            round(parsed["riwayat_telat"] / parsed["riwayat_pinjam"], 3)
-            if parsed["riwayat_pinjam"] > 0
+            round(r_telat / r_pinjam, 3)
+            if r_pinjam > 0
             else 0.2
         )
 
@@ -467,8 +529,8 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
         timestamp = f"{tgl_str} {now_dt.strftime('%H:%M:%S')}"
         periode_lbl = parsed.get("periode_label") or get_unp_academic_calendar(tgl_str)["kegiatan"]
 
-        next_pinjam = int(parsed["riwayat_pinjam"]) + 1
-        next_telat = int(parsed["riwayat_telat"]) + (1 if pred_int == 1 else 0)
+        next_pinjam = r_pinjam + 1
+        next_telat = r_telat + (1 if pred_int == 1 else 0)
 
         with sqlite3.connect(app.config["DB_PATH"]) as conn:
             cur = conn.cursor()
@@ -662,9 +724,8 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
 
         with sqlite3.connect(app.config["DB_PATH"]) as conn:
             conn.row_factory = sqlite3.Row
-            total = int(
-                conn.execute(f"SELECT COUNT(*) FROM log_prediksi {where_sql}", params).fetchone()[0]
-            )
+            total_row = conn.execute(f"SELECT COUNT(*) FROM log_prediksi {where_sql}", params).fetchone()
+            total = int(total_row[0]) if total_row else 0
             if per_page is None or per_page <= 0:
                 rows = conn.execute(
                     f"""
@@ -751,9 +812,9 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
                 """
             ).fetchone()
         return {
-            "total": int(row[0]),
-            "total_berisiko": int(row[1]),
-            "total_terkirim": int(row[2]),
+            "total": int(row[0]) if row else 0,
+            "total_berisiko": int(row[1]) if row else 0,
+            "total_terkirim": int(row[2]) if row else 0,
         }
 
     def fetch_registered_members(limit: int = 50):
@@ -787,6 +848,21 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             if jt in groups:
                 groups[jt].append(d)
         return groups
+
+    def get_team_profiles():
+        """Mengembalikan daftar 5 peran Kelompok 1 beserta path foto di TEAM_ROSTER (app/static/team/)."""
+        static_root = Path(app.static_folder or (app_dir / "static"))
+        profiles = []
+        for member in TEAM_ROSTER:
+            rel_path = member.get("photo_file") or f"team/{member['key']}.png"
+            photo_path = static_root / rel_path
+            ver = int(photo_path.stat().st_mtime) if photo_path.exists() else 1
+            profiles.append({
+                **member,
+                "photo_rel": rel_path,
+                "photo_ver": ver,
+            })
+        return profiles
 
     def get_view_context(result=None, errors=None, form_data=None):
         art = app.config["MODEL_ARTIFACT"]
@@ -823,6 +899,7 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
             "history": fetch_recent_history(20),
             "db_stats": fetch_db_stats(),
             "eval_summary": app.config["EVAL_SUMMARY"],
+            "team_profiles": get_team_profiles(),
             "model_info": {
                 "name": art.get("model_name"),
                 "threshold": art.get("threshold"),
@@ -1007,10 +1084,11 @@ def create_app(db_path: Path | None = None, model_path: Path | None = None) -> F
                 "SELECT COALESCE(is_dummy, 0) FROM anggota_master WHERE id_anggota_pseudonim = ?",
                 (pseudo,),
             ).fetchone()
-            rem = conn.execute(
+            rem_row = conn.execute(
                 "SELECT COUNT(*) FROM log_prediksi WHERE id_anggota_pseudonim = ?",
                 (pseudo,),
-            ).fetchone()[0]
+            ).fetchone()
+            rem = int(rem_row[0]) if rem_row else 0
             if m_info and m_info[0] == 0 and rem == 0:
                 conn.execute("DELETE FROM anggota_master WHERE id_anggota_pseudonim = ?", (pseudo,))
             elif m_info:
